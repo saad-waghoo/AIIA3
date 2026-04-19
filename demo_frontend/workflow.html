@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CaptionScope Workflow</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="theme-dark workflow-page">
+    <div class="page-shell">
+      <nav class="top-nav compact">
+        <a class="brand-mark" href="/">CaptionScope</a>
+        <div class="nav-links">
+          <a href="/">Home</a>
+          <a href="/overview.html">Overview</a>
+          <a href="/workflow.html" class="active">Workflow</a>
+          <a href="/gallery.html">Gallery</a>
+        </div>
+      </nav>
+
+      <section class="workflow-hero">
+        <div>
+          <p class="eyebrow">How It Works</p>
+          <h1>From five raw captions to five final keywords.</h1>
+        </div>
+      </section>
+
+      <section class="workflow-grid">
+        <article class="workflow-step">
+          <span>01</span>
+          <h3>Group captions by image</h3>
+          <p>Each Flickr8k image has five captions. The system merges them into one richer document.</p>
+        </article>
+        <article class="workflow-step">
+          <span>02</span>
+          <h3>Preprocess the text</h3>
+          <p>Words are lowercased, punctuation is removed, stopwords are filtered, and noisy tokens are dropped.</p>
+        </article>
+        <article class="workflow-step">
+          <span>03</span>
+          <h3>Compute TF-IDF scores</h3>
+          <p>The model highlights terms that are important for one image but not too common across all images.</p>
+        </article>
+        <article class="workflow-step">
+          <span>04</span>
+          <h3>Select top keywords</h3>
+          <p>The top five scoring terms become the descriptive keyword summary for that image.</p>
+        </article>
+      </section>
+
+      <section class="example-card">
+        <div class="example-header">
+          <div>
+            <p class="eyebrow">Example</p>
+            <h2>Rainbow painting sample</h2>
+          </div>
+          <a class="secondary-button" href="/gallery.html">Open Gallery</a>
+        </div>
+
+        <div class="example-grid">
+          <article class="example-panel">
+            <h3>Original captions</h3>
+            <p>
+              A little girl covered in paint sits in front of a painted rainbow with her hands in a bowl. A
+              little girl is sitting in front of a large painted rainbow. A small girl in the grass plays with
+              fingerpaints in front of a white canvas with a rainbow on it. There is a girl with pigtails
+              sitting in front of a rainbow painting. Young girl with pigtails painting outside in the grass.
+            </p>
+          </article>
+
+          <article class="example-panel">
+            <h3>Extracted result</h3>
+            <div class="chip-row">
+              <span class="chip">rainbow</span>
+              <span class="chip">pigtails</span>
+              <span class="chip">painting</span>
+              <span class="chip">painted</span>
+              <span class="chip">fingerpaints</span>
+            </div>
+            <p class="example-note">
+              This is a good example because the final keywords clearly match the repeated ideas in the captions:
+              rainbow, painting, and the girl's pigtails.
+            </p>
+          </article>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>

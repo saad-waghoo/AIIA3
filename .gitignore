@@ -1,0 +1,8 @@
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
+
+# Keep the folder shape, but do not commit the local Flickr8k dataset.
+data/raw/*
+!data/raw/.gitkeep
