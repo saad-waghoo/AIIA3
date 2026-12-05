@@ -1,7 +1,7 @@
-"""Gradio demo: upload an image -> keywords from each method side by side, with CLIP scores.
+"""Gradio demo: a landing page, then upload an image -> keywords from each method side by side.
 
 Run locally:   python -m captionscope.app.demo
-On HF Spaces:  the repo-root app.py imports build_demo() from here.
+On HF Spaces:  the repo-root app.py calls build_demo() and launch_kwargs() from here.
 
 Privacy: uploads are processed in memory and never written by this app. Gradio
 itself keeps a temporary copy of each upload; `delete_cache` below removes
@@ -14,8 +14,13 @@ import os
 from pathlib import Path
 
 import gradio as gr
-import pandas as pd
 
+from captionscope.app.render import (
+    captions_html,
+    empty_results_html,
+    landing_sample_html,
+    results_html,
+)
 from captionscope.config import hardware_string, load_config, pick_device
 from captionscope.extract.spacy_keywords import SpacyKeywords
 from captionscope.extract.tfidf import CaptionTfidf
@@ -25,20 +30,49 @@ from captionscope.methods.hybrid import Hybrid, HybridParams
 from captionscope.methods.vlm import FlorenceKeywords
 from captionscope.pipeline import ModelHub, time_stages
 
-ASSETS = Path(__file__).with_name("assets.json")
+HERE = Path(__file__).parent
+ASSETS = HERE / "assets.json"
+CSS = HERE / "style.css"
 
-COLUMNS = {
-    "hybrid": "Hybrid (CLIP re-ranked)",
-    "blip_tfidf": "BLIP + TF-IDF",
-    "blip_keybert": "BLIP + KeyBERT",
-    "florence": "Florence-2",
-    "clip_zeroshot": "CLIP zero-shot",
-}
+FONTS = (
+    '<link rel="preconnect" href="https://fonts.googleapis.com">'
+    '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+    '<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700'
+    '&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet">'
+)
 
 PRIVACY = (
-    "**Privacy:** your image is processed in memory and is **not stored** by this app. "
-    "Gradio keeps a temporary copy of the upload while it is processed, and that copy is "
-    "deleted automatically within about 10 minutes. Nothing is logged or shared."
+    "Your photo is processed in memory and is not saved by this app. Gradio keeps a temporary "
+    "copy while it works, and that copy is deleted automatically within about 10 minutes."
+)
+
+HERO = """
+<h1>Drop in a photo. Get the words that describe it.</h1>
+<p class="cs-lede">CaptionScope suggests ranked keywords for any image, no caption needed.
+It runs five approaches side by side, from a classic TF-IDF baseline to a hybrid that pools
+two vision-language models and lets CLIP decide what is really in the picture.</p>
+"""
+
+FACTS = """
+<ul class="cs-facts">
+  <li>Five methods, compared on the same photo</li>
+  <li>Evaluated on 1,000 COCO images</li>
+  <li>Your photo is never stored</li>
+</ul>
+"""
+
+INTRO = """
+<div class="cs-intro">
+  <h2>Find keywords for a photo</h2>
+  <p>Upload or paste a picture, then choose <b>Find keywords</b>. Each method's list appears below
+  with a bar for its CLIP score: how strongly CLIP links that word to your photo.</p>
+</div>
+"""
+
+CREDITS = (
+    "Models: BLIP base (Salesforce), Florence-2 base (Microsoft), CLIP ViT-B/32 (OpenAI) and "
+    "all-MiniLM-L6-v2 for KeyBERT. Settings for the hybrid were tuned on a COCO dev split. "
+    "On a CPU-only machine, expect several seconds per photo."
 )
 
 
@@ -46,6 +80,7 @@ class DemoEngine:
     def __init__(self, config: str = "configs/eval.yaml"):
         cfg = load_config(config)
         self.device = pick_device(os.environ.get("CAPTIONSCOPE_DEVICE", cfg["device"]))
+        self.hardware = hardware_string(self.device)
         self.hub = ModelHub(cfg, self.device)
         if not ASSETS.exists():
             raise FileNotFoundError(f"{ASSETS} missing: run python scripts/export_demo_assets.py")
@@ -63,56 +98,95 @@ class DemoEngine:
             "clip_zeroshot": ClipZeroShot(self.hub.clip, assets["zeroshot_vocabulary"], assets["zeroshot_prompt"]),
         }
 
-    def run(self, image, top_k: int = 10):
-        if image is None:
-            raise gr.Error("Please upload an image first.")
+    def keywords(self, image, top_k: int = 10) -> tuple[dict, object, dict]:
+        """Run every method; each keyword is paired with its CLIP score for display."""
         image = image.convert("RGB")
         raw, times = time_stages(self.hub, image)
-        table: dict[str, list[str]] = {}
-        for name, label in COLUMNS.items():
-            kws = self.methods[name].predict(raw, top_k=top_k)
-            clip = self.hub.clip.score(raw.clip_image, [k for k, _ in kws], self.params.prompt)
-            table[label] = [f"{k}  ·  CLIP {c:.3f}" for (k, _), c in zip(kws, clip)]
-        n = max((len(v) for v in table.values()), default=0)
-        df = pd.DataFrame({k: v + [""] * (n - len(v)) for k, v in table.items()})
-        df.insert(0, "#", range(1, n + 1))
-        info = (
-            f"**BLIP caption:** {raw.blip_caption}\n\n"
-            f"**Florence-2 detailed caption:** {raw.florence_caption}\n\n"
-            f"Model time: BLIP {times['blip']:.2f}s, Florence-2 {times['florence_od'] + times['florence_caption']:.2f}s, "
-            f"CLIP {times['clip_image']:.2f}s on {hardware_string(self.device)}."
+        results = {}
+        for name, method in self.methods.items():
+            kws = [k for k, _ in method.predict(raw, top_k=int(top_k))]
+            scores = self.hub.clip.score(raw.clip_image, kws, self.params.prompt)
+            results[name] = [(k, float(s)) for k, s in zip(kws, scores)]
+        return results, raw, times
+
+    def run(self, image, top_k: int = 10):
+        if image is None:
+            raise gr.Error("Add a photo first: drag one onto the upload box or paste from your clipboard.")
+        results, raw, times = self.keywords(image, top_k)
+        return (
+            results_html(results, int(top_k)),
+            captions_html(raw.blip_caption, raw.florence_caption, times, self.hardware),
         )
-        return df, info
+
+
+def theme() -> gr.themes.Base:
+    return gr.themes.Base(
+        primary_hue=gr.themes.colors.blue,
+        neutral_hue=gr.themes.colors.slate,
+        font=[gr.themes.GoogleFont("Atkinson Hyperlegible"), "system-ui", "sans-serif"],
+        radius_size=gr.themes.sizes.radius_sm,
+    ).set(
+        body_background_fill="#eef3f8",
+        body_background_fill_dark="#0b1d33",
+        block_background_fill="#ffffff",
+        block_background_fill_dark="#12294a",
+        block_border_color="#c9d8e8",
+        block_border_color_dark="#24456d",
+        body_text_color="#0e2a47",
+        body_text_color_dark="#e4edf7",
+        slider_color="#1f6fb2",
+        slider_color_dark="#6fb3f2",
+    )
+
+
+def launch_kwargs() -> dict:
+    """Styling and chrome options (Gradio 6 takes these in launch(), not Blocks())."""
+    return {
+        "theme": theme(),
+        "css_paths": [str(CSS)],
+        "head": FONTS,
+        "footer_links": [],     # hides "Use via API", "Built with Gradio" and "Settings"
+    }
 
 
 def build_demo(config: str = "configs/eval.yaml") -> gr.Blocks:
     engine = DemoEngine(config)
     with gr.Blocks(title="CaptionScope", delete_cache=(300, 600)) as demo:
-        gr.Markdown(
-            "# CaptionScope: keywords for an image\n"
-            "Upload a photo (no caption needed). Each column is a different method; every keyword "
-            "shows its CLIP image-text cosine similarity (higher = CLIP thinks it matches the image "
-            "better; typical values are 0.15-0.35). The hybrid combines BLIP and Florence-2 "
-            "candidates and re-ranks them with CLIP; its settings were tuned on a COCO dev split "
-            f"({engine.params_source})."
-        )
-        gr.Markdown(PRIVACY)
-        with gr.Row():
-            with gr.Column(scale=1):
-                img = gr.Image(type="pil", label="Image", sources=["upload", "clipboard"])
-                k = gr.Slider(3, 15, value=10, step=1, label="Keywords per method")
-                btn = gr.Button("Extract keywords", variant="primary")
-            with gr.Column(scale=2):
-                out = gr.Dataframe(headers=["#", *COLUMNS.values()], label="Keywords by method", wrap=True)
-                info = gr.Markdown()
-        btn.click(engine.run, [img, k], [out, info])
-        gr.Markdown(
-            "Models: BLIP base (Salesforce), Florence-2 base (Microsoft), CLIP ViT-B/32 (OpenAI), "
-            "all-MiniLM-L6-v2 for KeyBERT. On a CPU-only machine (e.g. a free Space) expect several seconds per image; "
-            "Florence-2 is the slowest step."
-        )
+        # ---------- landing page ----------
+        with gr.Column(visible=True) as landing:
+            with gr.Row(elem_classes="cs-topbar"):
+                gr.HTML('<p class="cs-wordmark">CaptionScope</p>')
+            with gr.Row(elem_classes="cs-hero", equal_height=False):
+                with gr.Column(scale=7):
+                    gr.HTML(HERO)
+                    start = gr.Button("Try it with a photo", elem_classes="cs-cta", size="lg")
+                    gr.HTML(FACTS)
+                with gr.Column(scale=5):
+                    gr.HTML(landing_sample_html())
+
+        # ---------- tool page ----------
+        with gr.Column(visible=False, elem_classes="cs-tool") as tool:
+            with gr.Row(elem_classes="cs-topbar"):
+                gr.HTML('<p class="cs-wordmark">CaptionScope</p>')
+                back = gr.Button("Back to start", elem_classes="cs-back", size="sm", scale=0)
+            with gr.Row(elem_classes="cs-tool-row", equal_height=False):
+                with gr.Column(scale=5, min_width=280):
+                    img = gr.Image(type="pil", label="Your photo", sources=["upload", "clipboard"], height=340)
+                    k = gr.Slider(3, 15, value=10, step=1, label="Keywords per method")
+                    find = gr.Button("Find keywords", elem_classes="cs-find", size="lg")
+                    gr.HTML(f'<p class="cs-privacy">{PRIVACY}</p>')
+                with gr.Column(scale=7, min_width=280):
+                    gr.HTML(INTRO)
+                    captions = gr.HTML()
+            gr.HTML('<div class="cs-results-title"><h2>Keywords by method</h2></div>')
+            results = gr.HTML(empty_results_html())
+            gr.HTML(f'<p class="cs-credits">{CREDITS}</p>')
+
+        start.click(lambda: (gr.update(visible=False), gr.update(visible=True)), None, [landing, tool])
+        back.click(lambda: (gr.update(visible=True), gr.update(visible=False)), None, [landing, tool])
+        find.click(engine.run, [img, k], [results, captions], api_name="run")
     return demo
 
 
 if __name__ == "__main__":
-    build_demo().launch()
+    build_demo().launch(**launch_kwargs())
