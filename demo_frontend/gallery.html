@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CaptionScope Gallery</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="theme-dark">
+    <div class="page-shell">
+      <nav class="top-nav compact">
+        <a class="brand-mark" href="/">CaptionScope</a>
+        <div class="nav-links">
+          <a href="/">Home</a>
+          <a href="/overview.html">Overview</a>
+          <a href="/workflow.html">Workflow</a>
+          <a href="/gallery.html" class="active">Gallery</a>
+        </div>
+      </nav>
+
+      <section class="gallery-hero compact">
+        <div>
+          <p class="eyebrow">Gallery Viewer</p>
+          <h1>Pick an image, then move through the dataset.</h1>
+        </div>
+      </section>
+
+      <form id="searchForm" class="toolbar gallery-toolbar">
+        <div class="search-box">
+          <label for="searchInput">Search by caption or keyword</label>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="dog, rainbow, orange hat, black dog..."
+          />
+        </div>
+        <div class="search-box small">
+          <label for="pageSizeInput">Results</label>
+          <select id="pageSizeInput">
+            <option value="24" selected>24</option>
+            <option value="48">48</option>
+            <option value="96">96</option>
+            <option value="160">160</option>
+          </select>
+        </div>
+        <button id="searchButton" type="submit">Search</button>
+      </form>
+
+      <section class="summary-strip">
+        <div class="summary-card">
+          <span>Total image documents</span>
+          <strong id="totalCount">-</strong>
+        </div>
+        <div class="summary-card">
+          <span>Current results</span>
+          <strong id="filteredCount">-</strong>
+        </div>
+      </section>
+
+      <section id="viewerSection" class="viewer-shell hidden">
+        <div class="viewer-stage">
+          <div class="viewer-image-panel">
+            <img id="selectedImage" class="selected-image" alt="Selected Flickr8k image" />
+            <div id="selectedImageFallback" class="image-fallback hidden">Image preview not available</div>
+          </div>
+
+          <div class="viewer-info-panel">
+            <div class="viewer-topline">
+              <div>
+                <p class="eyebrow">Selected Result</p>
+                <h2 id="selectedCaptionHeadline">Image caption summary</h2>
+              </div>
+              <div class="viewer-counter" id="viewerCounter">1 / 24</div>
+            </div>
+
+            <section class="detail-block">
+              <h3>Original Captions</h3>
+              <p id="selectedCaptions"></p>
+            </section>
+
+            <section class="detail-block">
+              <h3>Top 5 Keywords (Unigram)</h3>
+              <div id="selectedUnigramChips" class="chip-row"></div>
+              <p id="selectedUnigramScores" class="score-line"></p>
+            </section>
+
+            <section class="detail-block">
+              <h3>Top 5 Keywords (Unigram + Bigram)</h3>
+              <div id="selectedBigramChips" class="chip-row"></div>
+              <p id="selectedBigramScores" class="score-line"></p>
+            </section>
+
+            <section class="detail-block">
+              <h3>Processed Text</h3>
+              <p id="selectedProcessedText"></p>
+            </section>
+
+            <div class="viewer-controls">
+              <button id="prevButton" type="button" class="nav-button">Previous</button>
+              <button id="nextButton" type="button" class="nav-button">Next</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="thumbnail-strip-header">
+          <h3>Browse Results</h3>
+          <p>Click a thumbnail to switch instantly.</p>
+        </div>
+        <div id="resultsGrid" class="thumbnail-grid"></div>
+        <div class="pagination-bar">
+          <button id="pagePrevButton" type="button" class="nav-button">Previous Page</button>
+          <button id="pageNextButton" type="button" class="nav-button">Next Page</button>
+        </div>
+      </section>
+
+      <div id="emptyState" class="empty-state hidden">
+        No results matched your search. Try a broader word or clear the search box.
+      </div>
+    </div>
+
+    <template id="recordTemplate">
+      <button class="thumb-card" type="button">
+        <div class="thumb-image-shell">
+          <img class="record-image" alt="Flickr8k sample" />
+          <div class="image-fallback hidden">No preview</div>
+        </div>
+        <div class="thumb-body">
+          <div class="chip-row unigram-chips"></div>
+        </div>
+      </button>
+    </template>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

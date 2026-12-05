@@ -1,0 +1,155 @@
+{
+    "unigram": {
+        "model_name": "unigram",
+        "number_of_images": 8091,
+        "average_captions_per_image": 4.9988,
+        "average_processed_tokens_per_image": 28.7539,
+        "average_keyword_score": 0.3364,
+        "average_vocabulary_coverage": 0.3019,
+        "average_caption_coverage": 0.9619,
+        "average_token_frequency_share": 0.4215,
+        "average_phrase_keyword_ratio": 0.0,
+        "top_corpus_keywords": [
+            {
+                "keyword": "dog",
+                "count": 660
+            },
+            {
+                "keyword": "dogs",
+                "count": 445
+            },
+            {
+                "keyword": "ball",
+                "count": 300
+            },
+            {
+                "keyword": "snow",
+                "count": 292
+            },
+            {
+                "keyword": "water",
+                "count": 263
+            },
+            {
+                "keyword": "boy",
+                "count": 254
+            },
+            {
+                "keyword": "beach",
+                "count": 236
+            },
+            {
+                "keyword": "girl",
+                "count": 230
+            },
+            {
+                "keyword": "running",
+                "count": 207
+            },
+            {
+                "keyword": "grass",
+                "count": 200
+            },
+            {
+                "keyword": "children",
+                "count": 193
+            },
+            {
+                "keyword": "bike",
+                "count": 186
+            },
+            {
+                "keyword": "mouth",
+                "count": 171
+            },
+            {
+                "keyword": "rock",
+                "count": 170
+            },
+            {
+                "keyword": "pool",
+                "count": 153
+            }
+        ]
+    },
+    "unigram_bigram": {
+        "model_name": "unigram_bigram",
+        "number_of_images": 8091,
+        "average_captions_per_image": 4.9988,
+        "average_processed_tokens_per_image": 28.7539,
+        "average_keyword_score": 0.2631,
+        "average_vocabulary_coverage": 0.3378,
+        "average_caption_coverage": 0.9689,
+        "average_token_frequency_share": 0.5059,
+        "average_phrase_keyword_ratio": 0.5986,
+        "top_corpus_keywords": [
+            {
+                "keyword": "dogs",
+                "count": 221
+            },
+            {
+                "keyword": "snow",
+                "count": 178
+            },
+            {
+                "keyword": "rock",
+                "count": 120
+            },
+            {
+                "keyword": "pool",
+                "count": 114
+            },
+            {
+                "keyword": "beach",
+                "count": 113
+            },
+            {
+                "keyword": "soccer",
+                "count": 100
+            },
+            {
+                "keyword": "ball",
+                "count": 88
+            },
+            {
+                "keyword": "football",
+                "count": 84
+            },
+            {
+                "keyword": "stick",
+                "count": 82
+            },
+            {
+                "keyword": "boys",
+                "count": 81
+            },
+            {
+                "keyword": "player",
+                "count": 80
+            },
+            {
+                "keyword": "basketball",
+                "count": 80
+            },
+            {
+                "keyword": "black dog",
+                "count": 79
+            },
+            {
+                "keyword": "frisbee",
+                "count": 79
+            },
+            {
+                "keyword": "tennis",
+                "count": 78
+            }
+        ]
+    },
+    "interpretation": {
+        "average_keyword_score": "Higher values indicate that the selected keywords receive stronger TF-IDF importance.",
+        "average_vocabulary_coverage": "Shows how much of the image document vocabulary is represented by the extracted keyword tokens.",
+        "average_caption_coverage": "Indicates how consistently the extracted keywords appear across the multiple captions of the same image.",
+        "average_token_frequency_share": "Measures how much of the cleaned document is made up of extracted keyword tokens.",
+        "average_phrase_keyword_ratio": "Useful when comparing unigram and bigram models because it captures phrase usage."
+    }
+}
