@@ -84,6 +84,12 @@ body, .gradio-container { background: var(--cs-paper) !important; }
 .cs-kw { grid-column: 2 / 4; font-weight: 700; overflow-wrap: break-word; min-width: 0; }
 .cs-score { grid-column: 3; grid-row: 2; color: var(--cs-ink-soft); font-size: 0.82rem; line-height: 1; }
 .cs-bar { grid-column: 2; grid-row: 2; height: 4px; background: var(--cs-wash); border-radius: 2px; overflow: hidden; }
+.cs-src { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px; }
+.cs-src b {
+  font-weight: 400; font-size: 0.7rem; line-height: 1.5; padding: 0 6px; border-radius: 999px;
+  border: 1px solid var(--cs-line); color: var(--cs-ink-soft);
+}
+.cs-featured .cs-src b { border-color: var(--cs-featured-wash); color: var(--cs-featured-ink); }
 .cs-bar i { display: block; height: 100%; background: var(--cs-accent); border-radius: 2px; transform-origin: left; animation: cs-grow 0.5s ease-out both; }
 @keyframes cs-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 

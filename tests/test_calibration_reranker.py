@@ -77,3 +77,14 @@ def test_reranker_fit_predict_and_adaptive():
     assert len(rr.predict(RAW)) >= 1                     # never empty
     rr.threshold = 0.5
     assert {k for k, _ in rr.predict(RAW)} <= {"dog", "couch", *top[:4]}
+
+
+def test_json_model_matches_sklearn_pipeline():
+    from captionscope.methods.reranker import JsonLogisticModel
+
+    rr = make_reranker()
+    cands, X = rr.scored_candidates(RAW)
+    y = np.array([c.keyword in {"dog", "couch"} for c in cands], int)
+    rr.fit(np.vstack([X] * 5), np.concatenate([y] * 5), C=1.0)
+    jm = JsonLogisticModel.from_dict(JsonLogisticModel.from_pipeline(rr.model).to_dict())
+    assert np.allclose(jm.predict_proba(X), rr.model.predict_proba(X))

@@ -126,3 +126,34 @@ class LearnedReranker:
     def predict(self, raw: RawOutputs, top_k: int = 10) -> list[Keyword]:
         sel = self.select(self.ranked(raw), top_k, self.threshold if self.adaptive else None)
         return [(c.keyword, round(q, 4)) for c, q in sel]
+
+
+class JsonLogisticModel:
+    """A fitted StandardScaler + LogisticRegression stored as plain JSON numbers
+    (no pickle), so the demo can ship the trained re-ranker safely."""
+
+    def __init__(self, mean, scale, coef, intercept):
+        self.mean = np.asarray(mean, float)
+        self.scale = np.asarray(scale, float)
+        self.coef = np.asarray(coef, float)
+        self.intercept = float(intercept)
+
+    @classmethod
+    def from_pipeline(cls, pipe) -> "JsonLogisticModel":
+        scaler, lr = pipe[0], pipe[-1]
+        return cls(scaler.mean_, scaler.scale_, lr.coef_[0], lr.intercept_[0])
+
+    def to_dict(self) -> dict:
+        return {"features": FEATURES, "mean": self.mean.tolist(), "scale": self.scale.tolist(),
+                "coef": self.coef.tolist(), "intercept": self.intercept}
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "JsonLogisticModel":
+        if d.get("features") != FEATURES:
+            raise ValueError("re-ranker features changed; re-export the demo assets")
+        return cls(d["mean"], d["scale"], d["coef"], d["intercept"])
+
+    def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        z = ((np.asarray(X, float) - self.mean) / self.scale) @ self.coef + self.intercept
+        p = 1 / (1 + np.exp(-z))
+        return np.column_stack([1 - p, p])
