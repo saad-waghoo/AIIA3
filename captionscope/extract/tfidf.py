@@ -32,6 +32,26 @@ class CaptionTfidf:
         self.fitted = True
         return self
 
+    def to_dict(self) -> dict:
+        """Fitted vocabulary + IDF weights (JSON-serialisable, for the demo app)."""
+        v = self.extractor.vectorizer
+        return {
+            "ngram_range": list(v.ngram_range),
+            "max_df": v.max_df,
+            "vocabulary": {k: int(i) for k, i in v.vocabulary_.items()},
+            "idf": [float(x) for x in v.idf_],
+        }
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "CaptionTfidf":
+        obj = cls(tuple(d["ngram_range"]), d["max_df"])
+        v = obj.extractor.vectorizer
+        v.vocabulary_ = dict(d["vocabulary"])
+        v.idf_ = np.asarray(d["idf"], dtype=np.float64)
+        obj.extractor.feature_names = v.get_feature_names_out()
+        obj.fitted = True
+        return obj
+
     def extract(self, text: str, top_k: int = 10) -> list[tuple[str, float]]:
         if not self.fitted:
             raise RuntimeError("call fit() first")

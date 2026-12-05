@@ -53,3 +53,12 @@ def test_spacy_keywords_order_and_lemmas():
         assert stop not in out
     assert sk.lemma("Dogs") == "dog"
     assert sk.lemma("the") == "the"
+
+
+def test_tfidf_roundtrip_serialisation():
+    import json
+
+    tf = CaptionTfidf(ngram_range=(1, 1), max_df=1.0).fit(POOL)
+    tf2 = CaptionTfidf.from_dict(json.loads(json.dumps(tf.to_dict())))
+    text = "a man riding a red bus near a cat"
+    assert tf.extract(text) == tf2.extract(text)
