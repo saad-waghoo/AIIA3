@@ -59,7 +59,7 @@ LABELS = {
 def git_version() -> str:
     try:
         sha = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=REPO_ROOT, text=True).strip()
-        dirty = subprocess.check_output(["git", "status", "--porcelain", "--", "captionscope", "configs"], cwd=REPO_ROOT, text=True).strip()
+        dirty = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no", "--", "captionscope", "configs"], cwd=REPO_ROOT, text=True).strip()
         return sha + ("-dirty" if dirty else "")
     except Exception:
         return "unknown"

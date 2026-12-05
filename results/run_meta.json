@@ -1,0 +1,18 @@
+{
+  "n_test": 1000,
+  "n_dev": 200,
+  "seed": 42,
+  "spacy": "en_core_web_sm",
+  "min_support": 2,
+  "hardware": "Apple M5 (MPS GPU backend)",
+  "git": "775a595-dirty",
+  "timestamp": "2026-12-05 17:05 UTC",
+  "ci": 0.95,
+  "n_boot": 1000,
+  "hybrid_params": {
+    "prompt": "a photo of {}.",
+    "agreement_weight": 0.06,
+    "min_score": null
+  },
+  "zeroshot_vocab_size": 1000
+}
