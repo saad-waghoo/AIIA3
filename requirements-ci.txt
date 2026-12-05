@@ -1,0 +1,12 @@
+# Light dependencies for the unit tests (no PyTorch / model downloads needed).
+spacy==3.8.18
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+nltk==3.10.4
+scikit-learn==1.9.1
+numpy==2.4.6
+pandas==3.1.2
+pillow==13.0.0
+PyYAML==6.0.4
+requests==2.34.2
+tqdm==4.70.1
+pytest==9.2.0
