@@ -7,8 +7,8 @@ Definition (documented in the README):
     image's captions (default 2). Supported keywords are the relevant set for
     precision / recall.
   * A predicted keyword is a HALLUCINATION if none of the captions mention it,
-    where "mention" is looser: any alphabetic non-stop token of any POS, by
-    lemma or by surface form. So "outside" (an adverb) is not counted as a
+    where "mention" is looser: any alphabetic token of any POS (stop words
+    included), by lemma or by surface form. So "outside" (an adverb) is not counted as a
     hallucination even though it can never be a supported keyword.
   * Matching uses the same lemmatiser on both sides. Predicted words are mapped
     to the lemma the captions used when the surface form matches (e.g. the
@@ -124,10 +124,14 @@ def _from_docs(image_id, captions, docs, min_support, pos) -> ImageGroundTruth:
         counts.update(set(content_lemmas(doc, pos)))
         m: set[str] = set()
         for tok in doc:
+            if not tok.is_alpha:
+                continue
+            lemma, surface = tok.lemma_.lower(), tok.text.lower()
+            # stop words ("various", "front") are kept here so that a keyword
+            # made of them is not called a hallucination when a caption uses it
+            m.add(lemma)
+            m.add(surface)
             if _is_word(tok):
-                lemma, surface = tok.lemma_.lower(), tok.text.lower()
-                m.add(lemma)
-                m.add(surface)
                 surface_to_lemma.setdefault(surface, lemma)
                 surface_to_lemma.setdefault(lemma, lemma)
         mentions.append(m)

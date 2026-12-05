@@ -95,3 +95,13 @@ def test_bootstrap():
     assert bootstrap_ci([1.0, math.nan, 0.0])[0] == pytest.approx(0.5)
     d, dlo, dhi = paired_bootstrap_diff([1, 1, 1, math.nan], [0, 0, 0, 1])
     assert d == dlo == dhi == 1.0
+
+
+def test_stop_word_keyword_is_mentioned_not_hallucinated():
+    nlp = load_spacy()
+    gt = build_ground_truth(2, ["Various dishes of food on a table.", "Plates of various foods."], nlp)
+    (x,) = judge_keywords(["various"], gt, make_lemmatizer(nlp))
+    assert not x.correct              # stop words can never be supported keywords
+    assert not x.hallucinated         # but a caption does say it
+    (y,) = judge_keywords(["several"], gt, make_lemmatizer(nlp))
+    assert y.hallucinated

@@ -43,7 +43,7 @@ hybrid:
   # Grid searched on the dev set only. The best setting by dev F1@10 is
   # frozen and then applied once to the test set.
   prompts: ["a photo of {}.", "{}", "a photo containing {}."]
-  agreement_weight: [0.0, 0.01, 0.02, 0.04]   # bonus per extra source that proposed the keyword
+  agreement_weight: [0.0, 0.01, 0.02, 0.04, 0.06, 0.08, 0.12]   # bonus per extra source that proposed the keyword
   min_score: [null, 0.20, 0.22, 0.24]         # drop candidates below this CLIP cosine
 
 eval:
