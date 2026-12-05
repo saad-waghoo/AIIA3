@@ -13,6 +13,14 @@ Definitions (k = cutoff, predictions are taken in ranked order):
                   / (# returned keywords in the top 10). NaN if nothing returned.
 A keyword whose canonical form repeats an earlier one (e.g. "dogs" after
 "dog") is never counted as correct a second time.
+
+Returned-set metrics, for methods that return a variable number of keywords:
+  P(ret)        = (# correct) / (# returned, at most 10)
+  F1(ret)       = harmonic mean of P(ret) and R@10
+
+Synonym-aware ("_syn") variants repeat P@k, R@10, F1@10 and hallucination
+with WordNet first-sense synonym matching (captionscope/eval/synonyms.py), so
+"sofa" counts when the captions say "couch". Exact matching stays primary.
 """
 from __future__ import annotations
 
@@ -33,6 +41,9 @@ class Judgement:
     correct: bool
     hallucinated: bool
     duplicate: bool
+    correct_syn: bool = False
+    hallucinated_syn: bool = False
+    covered_syn: tuple[str, ...] = ()   # supported lemmas this keyword matches via synonyms
 
 
 def make_lemmatizer(nlp) -> Callable[[str], list[tuple[str, str]]]:
@@ -51,9 +62,12 @@ def make_lemmatizer(nlp) -> Callable[[str], list[tuple[str, str]]]:
 
 
 def judge_keywords(
-    keywords: Sequence[str], gt: ImageGroundTruth, lemmatize: Callable
+    keywords: Sequence[str], gt: ImageGroundTruth, lemmatize: Callable, use_synonyms: bool = False
 ) -> list[Judgement]:
+    if use_synonyms:
+        from captionscope.eval.synonyms import any_match, match
     seen: set[tuple[str, ...]] = set()
+    covered_so_far: set[str] = set()
     out = []
     for kw in keywords:
         pairs = lemmatize(kw)
@@ -70,7 +84,19 @@ def judge_keywords(
             hallucinated = not gt.mentioned_anywhere(kw.lower().split())
         duplicate = bool(terms) and terms in seen
         seen.add(terms)
-        out.append(Judgement(kw, terms, correct and not duplicate, hallucinated, duplicate))
+
+        correct_syn, halluc_syn, covered = correct and not duplicate, hallucinated, ()
+        if use_synonyms and terms:
+            covered = tuple(sorted({s for s in gt.supported for t in terms if match(t, s)}))
+            correct_syn = all(any_match(t, gt.supported) for t in terms)
+            # a synonym repeat ("couch" after "sofa") adds nothing new
+            if correct_syn and covered and set(covered) <= covered_so_far:
+                correct_syn = False
+            covered_so_far.update(covered)
+            if hallucinated:
+                halluc_syn = not any(all(any_match(t, m) for t in terms) for m in gt.caption_mentions)
+        out.append(Judgement(kw, terms, correct and not duplicate, hallucinated, duplicate,
+                             correct_syn, halluc_syn, covered))
     return out
 
 
@@ -98,7 +124,9 @@ def hallucination_rate(j: Sequence[Judgement], k: int = 10) -> float:
     return sum(x.hallucinated for x in top) / len(top)
 
 
-def image_metrics(j: Sequence[Judgement], gt: ImageGroundTruth, ks=(5, 10)) -> dict[str, float]:
+def image_metrics(
+    j: Sequence[Judgement], gt: ImageGroundTruth, ks=(5, 10), synonyms: bool = False
+) -> dict[str, float]:
     m: dict[str, float] = {}
     for k in ks:
         m[f"P@{k}"] = precision_at_k(j, k)
@@ -106,7 +134,21 @@ def image_metrics(j: Sequence[Judgement], gt: ImageGroundTruth, ks=(5, 10)) -> d
     m[f"R@{kmax}"] = recall_at_k(j, gt.supported, kmax)
     m[f"F1@{kmax}"] = f1(m[f"P@{kmax}"], m[f"R@{kmax}"])
     m["halluc"] = hallucination_rate(j, kmax)
-    m["n_returned"] = float(min(len(j), kmax))
+    n_ret = min(len(j), kmax)
+    m["n_returned"] = float(n_ret)
+    m["P(ret)"] = sum(x.correct for x in j[:kmax]) / n_ret if n_ret else math.nan
+    m["F1(ret)"] = f1(m["P(ret)"], m[f"R@{kmax}"]) if n_ret else (0.0 if gt.supported else math.nan)
+    if synonyms:
+        top = j[:kmax]
+        for k in ks:
+            m[f"P@{k}_syn"] = sum(x.correct_syn for x in j[:k]) / k
+        if gt.supported:
+            covered = {s for x in top if x.correct_syn for s in x.covered_syn} & gt.supported
+            m[f"R@{kmax}_syn"] = len(covered) / len(gt.supported)
+        else:
+            m[f"R@{kmax}_syn"] = math.nan
+        m[f"F1@{kmax}_syn"] = f1(m[f"P@{kmax}_syn"], m[f"R@{kmax}_syn"])
+        m["halluc_syn"] = sum(x.hallucinated_syn for x in top) / len(top) if top else math.nan
     return m
 
 

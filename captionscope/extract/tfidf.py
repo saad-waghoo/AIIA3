@@ -9,17 +9,39 @@ transformed with that fitted vectorizer.
 """
 from __future__ import annotations
 
+import re
 from typing import Sequence
 
 import numpy as np
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 
 from src.keyword_extractor import TfidfKeywordExtractor
 from src.preprocess import CaptionPreprocessor
 
 
+class PinnedCaptionPreprocessor(CaptionPreprocessor):
+    """The original preprocessor, pinned to one behaviour.
+
+    The original class silently switches stop-word list, tokenizer and
+    lemmatiser depending on which NLTK corpora happen to be installed. The
+    reported results used its built-in fallbacks (scikit-learn stop words,
+    regex tokenizer, no lemmatisation), so we fix exactly those. Installing
+    NLTK data (e.g. WordNet for the synonym metric) then cannot change results.
+    """
+
+    def _load_stop_words(self) -> set[str]:
+        return set(ENGLISH_STOP_WORDS)
+
+    def _load_lemmatizer(self):
+        return None
+
+    def _tokenize(self, text: str) -> list[str]:
+        return re.findall(r"[a-z]+(?:-[a-z]+)?|\d+", text)
+
+
 class CaptionTfidf:
     def __init__(self, ngram_range: tuple[int, int] = (1, 1), max_df: float = 0.85):
-        self.preprocessor = CaptionPreprocessor(use_lemmatization=True)
+        self.preprocessor = PinnedCaptionPreprocessor(use_lemmatization=True)
         self.extractor = TfidfKeywordExtractor(top_k=10, ngram_range=tuple(ngram_range), max_df=max_df)
         self.fitted = False
 

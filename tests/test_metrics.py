@@ -82,7 +82,7 @@ def test_hallucination_rate(setup):
 def test_image_metrics_keys(setup):
     gt, lem = setup
     m = image_metrics(judge_keywords(["dog"], gt, lem), gt)
-    assert set(m) == {"P@5", "P@10", "R@10", "F1@10", "halluc", "n_returned"}
+    assert set(m) == {"P@5", "P@10", "R@10", "F1@10", "halluc", "n_returned", "P(ret)", "F1(ret)"}
     assert m["n_returned"] == 1
 
 
@@ -105,3 +105,32 @@ def test_stop_word_keyword_is_mentioned_not_hallucinated():
     assert not x.hallucinated         # but a caption does say it
     (y,) = judge_keywords(["several"], gt, make_lemmatizer(nlp))
     assert y.hallucinated
+
+
+def test_returned_set_metrics(setup):
+    gt, lem = setup
+    m = image_metrics(judge_keywords(["dog", "frisbee", "cat"], gt, lem), gt)
+    assert m["P(ret)"] == pytest.approx(2 / 3)
+    assert m["P@10"] == pytest.approx(2 / 10)
+    assert m["F1(ret)"] == pytest.approx(f1(2 / 3, m["R@10"]))
+
+
+def test_synonym_metrics():
+    from captionscope.eval.synonyms import ensure_wordnet, match
+
+    ensure_wordnet()
+    assert match("sofa", "couch") and match("bicycle", "bike")
+    assert not match("dog", "animal")      # no hypernyms
+    nlp = load_spacy()
+    caps = ["A cat sleeping on a couch.", "A grey cat on the couch.", "Cat napping on a sofa cushion."]
+    gt = build_ground_truth(3, caps, nlp)
+    assert "couch" in gt.supported and "sofa" not in gt.supported
+    j = judge_keywords(["sofa", "couch", "cat", "dog"], gt, make_lemmatizer(nlp), use_synonyms=True)
+    by = {x.keyword: x for x in j}
+    assert by["sofa"].correct_syn and not by["sofa"].correct     # synonym only
+    assert not by["couch"].correct_syn                           # repeats "sofa"'s match
+    assert by["couch"].correct                                   # but exact metric still counts it
+    assert by["dog"].hallucinated and by["dog"].hallucinated_syn
+    m = image_metrics(j, gt, synonyms=True)
+    assert m["P@5_syn"] == pytest.approx(2 / 5)
+    assert m["P@5"] == pytest.approx(2 / 5)

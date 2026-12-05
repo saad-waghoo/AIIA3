@@ -13,8 +13,19 @@ data:
   image_dir: val2017
   n_test: 1000                          # fixed random sample (seed above)
   n_dev: 200                            # separate set, used ONLY for tuning
-  # All remaining val2017 images form the "pool": used to fit TF-IDF IDF
-  # weights and to build the CLIP zero-shot vocabulary. Never evaluated on.
+  n_train: 1000                         # trains the learned re-ranker + calibration
+  # The remaining 2,800 val2017 images form the "fit" split: only their
+  # captions are used, to fit TF-IDF IDF weights and build the CLIP zero-shot
+  # vocabulary. Nothing is ever evaluated on train or fit.
+
+flickr30k:
+  # Second test set: the standard 1,000-image Flickr30k test split (Karpathy),
+  # from the Hugging Face mirror nlphuji/flickr_1k_test_image_text_retrieval.
+  # Everything (TF-IDF, vocabulary, tuning, re-ranker) stays fitted on COCO,
+  # so this measures how well the methods transfer to a new dataset.
+  root: data/flickr30k
+  captions_file: test_1k_flickr.csv
+  image_dir: images
 
 ground_truth:
   spacy_model: en_core_web_sm
@@ -32,6 +43,7 @@ generation:
   caption_num_beams: 3
   vlm_max_new_tokens: 128
   vlm_num_beams: 3
+  vlm_short_max_new_tokens: 40          # Florence-2 <CAPTION> (one sentence)
 
 methods:
   tfidf_max_df: 0.85
@@ -46,6 +58,14 @@ hybrid:
   agreement_weight: [0.0, 0.01, 0.02, 0.04, 0.06, 0.08, 0.12]   # bonus per extra source that proposed the keyword
   min_score: [null, 0.20, 0.22, 0.24]         # drop candidates below this CLIP cosine
 
+reranker:
+  # Logistic regression on per-candidate features, trained on the train split.
+  # Its probability is the calibrated confidence. The adaptive variant returns
+  # every candidate whose probability is >= a threshold chosen on dev.
+  C: [0.1, 1.0, 10.0]                   # regularisation, chosen on dev (log loss)
+  thresholds: [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6]
+  calibration_bins: 10
+
 eval:
   ks: [5, 10]
   bootstrap_samples: 1000
@@ -53,3 +73,4 @@ eval:
   n_examples: 20
   timing_images: 50                     # uncached latency benchmark on the first N test images
   max_test_images: null                 # set to 50 for a smoke test (or pass --limit 50)
+  synonyms: true                        # also report WordNet-synonym-aware metrics

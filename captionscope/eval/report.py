@@ -9,21 +9,30 @@ import pandas as pd
 
 from captionscope.eval.metrics import bootstrap_ci, paired_bootstrap_diff
 
-METRICS = ["P@5", "P@10", "R@10", "F1@10", "halluc", "n_returned"]
+METRICS = ["P@5", "P@10", "R@10", "F1@10", "halluc", "P(ret)", "F1(ret)", "n_returned"]
+SYN_METRICS = ["P@5_syn", "P@10_syn", "R@10_syn", "F1@10_syn", "halluc_syn"]
 METRIC_LABELS = {
     "P@5": "P@5",
     "P@10": "P@10",
     "R@10": "R@10",
     "F1@10": "F1@10",
-    "halluc": "Halluc. rate (lower is better)",
-    "n_returned": "Avg # keywords",
+    "halluc": "Halluc. rate ↓",
+    "P(ret)": "P (returned)",
+    "F1(ret)": "F1 (returned)",
+    "n_returned": "Avg # kw",
+    "P@5_syn": "P@5 (syn)",
+    "P@10_syn": "P@10 (syn)",
+    "R@10_syn": "R@10 (syn)",
+    "F1@10_syn": "F1@10 (syn)",
+    "halluc_syn": "Halluc. (syn) ↓",
 }
 
 
-def aggregate(per_image: pd.DataFrame, n_boot: int, ci: float, seed: int) -> pd.DataFrame:
+def aggregate(per_image: pd.DataFrame, n_boot: int, ci: float, seed: int, metrics=None) -> pd.DataFrame:
+    metrics = metrics or [m for m in METRICS + SYN_METRICS if m in per_image.columns]
     rows = []
     for method, g in per_image.groupby("method", sort=False):
-        for m in METRICS:
+        for m in metrics:
             mean, lo, hi = bootstrap_ci(g[m].to_numpy(), n_boot, ci, seed)
             rows.append(
                 {"method": method, "metric": m, "mean": mean, "ci_low": lo, "ci_high": hi,
@@ -49,78 +58,35 @@ def _fmt(mean, lo, hi, digits=3) -> str:
     return f"{mean:.{digits}f} [{lo:.{digits}f}, {hi:.{digits}f}]"
 
 
-def summary_markdown(
-    agg: pd.DataFrame,
-    diffs: pd.DataFrame,
-    timing: pd.DataFrame | None,
-    labels: dict[str, str],
-    meta: dict,
-    tuning_best: dict,
-) -> str:
-    lines = [
-        "# CaptionScope evaluation summary",
-        "",
-        f"- Dataset: MS COCO captions val2017, {meta['n_test']} test images (seed {meta['seed']}); "
-        f"hybrid tuned on a separate {meta['n_dev']}-image dev set",
-        f"- Ground truth: spaCy ({meta['spacy']}) NOUN/ADJ/VERB lemmas appearing in >= {meta['min_support']} of 5 captions",
-        f"- Hardware: {meta['hardware']}",
-        f"- Code version: `{meta['git']}`, run at {meta['timestamp']}",
-        f"- Values are means with {int(meta['ci'] * 100)}% bootstrap CIs ({meta['n_boot']} resamples over images)",
-        "",
-        "| Method | " + " | ".join(METRIC_LABELS[m] for m in METRICS) + " | Latency s/img |",
-        "|---|" + "---|" * (len(METRICS) + 1),
-    ]
-    for method in agg.method.unique():
+def metric_table(agg: pd.DataFrame, metrics: list[str], labels: dict[str, str],
+                 extra: dict[str, dict[str, str]] | None = None, methods: list[str] | None = None) -> str:
+    """Markdown table: one row per method, mean [CI] per metric, plus optional extra columns."""
+    extra = extra or {}
+    cols = [METRIC_LABELS.get(m, m) for m in metrics] + list(extra)
+    lines = ["| Method | " + " | ".join(cols) + " |", "|---|" + "---|" * len(cols)]
+    for method in methods or list(agg.method.unique()):
         g = agg[agg.method == method].set_index("metric")
         cells = []
-        for m in METRICS:
+        for m in metrics:
+            if m not in g.index:
+                cells.append("not run")
+                continue
             r = g.loc[m]
             cells.append(f"{r['mean']:.2f}" if m == "n_returned" else _fmt(r["mean"], r["ci_low"], r["ci_high"]))
-        lat = "not run"
-        if timing is not None and method in set(timing.method):
-            t = timing[timing.method == method].iloc[0]
-            lat = f"{t['mean_s']:.3f}"
-        lines.append(f"| {labels.get(method, method)} | " + " | ".join(cells) + f" | {lat} |")
+        cells += [col.get(method, "not run") for col in extra.values()]
+        lines.append(f"| {labels.get(method, method)} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
 
-    lines += ["", "## Tuned hybrid settings (chosen on dev only)", ""]
-    for k, v in tuning_best.items():
-        lines.append(f"- {k}: `{v}`")
 
-    if diffs is not None and len(diffs):
-        ref = diffs.method.iloc[0]
-        lines += [
-            "",
-            f"## Paired differences: {labels.get(ref, ref)} minus each other method",
-            "",
-            "Positive means the hybrid is higher. For hallucination rate, negative is better. "
-            "CIs come from a paired bootstrap over the same test images.",
-            "",
-            "| vs | " + " | ".join(diffs.metric.unique()) + " |",
-            "|---|" + "---|" * diffs.metric.nunique(),
-        ]
-        for o in diffs.vs.unique():
-            g = diffs[diffs.vs == o].set_index("metric")
-            cells = [
-                f"{g.loc[m, 'diff']:+.3f} [{g.loc[m, 'ci_low']:+.3f}, {g.loc[m, 'ci_high']:+.3f}]"
-                for m in diffs.metric.unique()
-            ]
-            lines.append(f"| {labels.get(o, o)} | " + " | ".join(cells) + " |")
-
-    if timing is not None:
-        lines += [
-            "",
-            "## Inference time",
-            "",
-            f"End-to-end per-image latency at batch size 1 on {meta['hardware']}, mean over "
-            f"{int(timing['n'].iloc[0])} test images after one warm-up image. "
-            "Model loading and the CLIP zero-shot vocabulary encoding (one-off) are excluded.",
-            "",
-            "| Method | mean s | median s | std s |",
-            "|---|---|---|---|",
-        ]
-        for _, t in timing.iterrows():
-            lines.append(f"| {labels.get(t.method, t.method)} | {t.mean_s:.3f} | {t.median_s:.3f} | {t.std_s:.3f} |")
-    return "\n".join(lines) + "\n"
+def diffs_table(diffs: pd.DataFrame, labels: dict[str, str]) -> str:
+    metrics = list(diffs.metric.unique())
+    lines = ["| vs | " + " | ".join(METRIC_LABELS.get(m, m) for m in metrics) + " |",
+             "|---|" + "---|" * len(metrics)]
+    for o in diffs.vs.unique():
+        g = diffs[diffs.vs == o].set_index("metric")
+        cells = [f"{g.loc[m, 'diff']:+.3f} [{g.loc[m, 'ci_low']:+.3f}, {g.loc[m, 'ci_high']:+.3f}]" for m in metrics]
+        lines.append(f"| {labels.get(o, o)} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
 
 
 def _mark(j) -> str:
@@ -160,14 +126,14 @@ def choose_examples(per_image: pd.DataFrame, main: str, n: int, seed: int) -> li
     return picked
 
 
-def examples_markdown(picked, gts, raws, judgements, per_image, methods, labels) -> str:
+def examples_markdown(picked, gts, raws, judgements, per_image, methods, labels, main: str = "hybrid") -> str:
     out = [
         "# Qualitative examples (test set)",
         "",
         "Legend: **bold ✓** = correct (supported by >= 2 captions); ~~strike ✗~~ = hallucinated "
         "(no caption mentions it); plain = mentioned by a caption but not supported.",
         "",
-        "Selection is automatic and reproducible: a third random, a third the hybrid's lowest F1@10, "
+        f"Selection is automatic and reproducible: a third random, a third the lowest F1@10 of `{main}`, "
         "a third its highest hallucination rate.",
         "",
     ]
@@ -189,6 +155,8 @@ def examples_markdown(picked, gts, raws, judgements, per_image, methods, labels)
             f"**Florence-2 objects:** {', '.join(sorted({o['label'] for o in raw.florence_objects})) or '(none)'}",
             "",
             f"**Florence-2 detailed caption:** {raw.florence_caption}",
+            "",
+            f"**Florence-2 short caption:** {raw.florence_short}",
             "",
             "| Method | F1@10 | Keywords (ranked) |",
             "|---|---|---|",

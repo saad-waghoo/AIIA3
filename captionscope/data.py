@@ -41,27 +41,62 @@ def load_coco_captions(cfg: dict) -> dict[int, CocoImage]:
     return images
 
 
-def make_splits(image_ids: list[int], n_test: int, n_dev: int, seed: int) -> dict[str, list[int]]:
-    """Deterministic split: shuffle sorted ids with `seed`, then cut test | dev | pool.
+def make_splits(
+    image_ids: list[int], n_test: int, n_dev: int, seed: int, n_train: int = 0
+) -> dict[str, list[int]]:
+    """Deterministic split: shuffle sorted ids with `seed`, then cut test | dev | train | fit.
 
-    The pool (everything else) is only used to fit TF-IDF weights and to build
-    the CLIP zero-shot vocabulary, so no test or dev captions leak into any method.
+    `pool` = train + fit (everything not in test or dev). `fit` captions are
+    used only to fit TF-IDF weights and build the CLIP zero-shot vocabulary;
+    `train` images train the learned re-ranker. No test or dev caption leaks
+    into any method.
     """
     ids = sorted(image_ids)
     rng = random.Random(seed)
     rng.shuffle(ids)
-    if n_test + n_dev > len(ids):
-        raise ValueError("n_test + n_dev exceeds the number of images")
+    if n_test + n_dev + n_train > len(ids):
+        raise ValueError("n_test + n_dev + n_train exceeds the number of images")
+    pool = ids[n_test + n_dev :]
     return {
         "test": ids[:n_test],
         "dev": ids[n_test : n_test + n_dev],
-        "pool": ids[n_test + n_dev :],
+        "pool": pool,
+        "train": pool[:n_train],
+        "fit": pool[n_train:],
     }
 
 
 def get_splits(cfg: dict, images: dict[int, CocoImage]) -> dict[str, list[int]]:
     d = cfg["data"]
-    return make_splits(list(images), d["n_test"], d["n_dev"], cfg["seed"])
+    return make_splits(list(images), d["n_test"], d["n_dev"], cfg["seed"], d.get("n_train", 0))
+
+
+def load_flickr30k(cfg: dict) -> dict[str, CocoImage]:
+    """Flickr30k 1k test split. Ids are strings "f30k-<flickr id>" so they can never
+    collide with COCO ids in the shared model-output cache."""
+    import csv
+
+    f = cfg["flickr30k"]
+    root = resolve(f["root"])
+    path = root / f["captions_file"]
+    if not path.exists():
+        raise FileNotFoundError(f"{path} not found. Run: python scripts/download_flickr30k.py")
+    images: dict[str, CocoImage] = {}
+    with open(path, newline="") as fh:
+        for row in csv.DictReader(fh):
+            fid = "f30k-" + Path(row["filename"]).stem
+            images[fid] = CocoImage(
+                image_id=fid,
+                file_name=row["filename"],
+                captions=[c.strip() for c in json.loads(row["raw"])],
+                license_id=-1,
+                flickr_url="",
+            )
+    return images
+
+
+def flickr_image_path(cfg: dict, img: CocoImage) -> Path:
+    return resolve(cfg["flickr30k"]["root"]) / cfg["flickr30k"]["image_dir"] / img.file_name
 
 
 def image_path(cfg: dict, img: CocoImage) -> Path:

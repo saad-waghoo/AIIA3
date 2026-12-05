@@ -5,6 +5,8 @@ Candidate sources (a candidate's "agreement" = how many sources proposed it):
                  KeyBERT keywords (all come from the same caption)
   vlm_objects    Florence-2 <OD> labels
   vlm_caption    content words of Florence-2's detailed caption
+  vlm_short      content words of Florence-2's one-sentence caption (optional;
+                 used by the hallucination ablation and the learned re-ranker)
 
 score(c) = cos(CLIP_image, CLIP_text(prompt.format(c))) + w * (agreement(c) - 1)
 Candidates whose CLIP cosine is below `min_score` are dropped. `prompt`, `w`
@@ -23,6 +25,12 @@ from captionscope.methods.vlm import od_labels_by_area
 from captionscope.pipeline import RawOutputs
 
 ALL_SOURCES = ("captioner", "vlm_objects", "vlm_caption")
+SOURCE_STAGES = {
+    "captioner": "blip",
+    "vlm_objects": "florence_od",
+    "vlm_caption": "florence_caption",
+    "vlm_short": "florence_short",
+}
 
 
 @dataclass
@@ -38,6 +46,8 @@ class Candidate:
     sources: set[str] = field(default_factory=set)
     best_rank: int = 10**9
     clip: float | None = None
+    od_area: float = 0.0          # total box area if Florence-2 detected it
+    source_ranks: dict = field(default_factory=dict)
 
 
 class Hybrid:
@@ -55,13 +65,7 @@ class Hybrid:
         self.clip, self.sk, self.tfidf, self.keybert = clip, spacy_kw, tfidf, keybert
         self.params = params or HybridParams()
         self.sources, self.use_clip, self.name = tuple(sources), use_clip, name
-        st = set()
-        if "captioner" in sources:
-            st.add("blip")
-        if "vlm_objects" in sources:
-            st.add("florence_od")
-        if "vlm_caption" in sources:
-            st.add("florence_caption")
+        st = {SOURCE_STAGES[src] for src in sources}
         if use_clip:
             st.add("clip_image")
         self.stages = tuple(sorted(st))
@@ -79,10 +83,16 @@ class Hybrid:
             lists["vlm_objects"] = od_labels_by_area(raw.florence_objects)
         if "vlm_caption" in self.sources:
             lists["vlm_caption"] = self.sk.extract(raw.florence_caption)
+        if "vlm_short" in self.sources:
+            lists["vlm_short"] = self.sk.extract(raw.florence_short)
         return lists
 
     def candidates(self, raw: RawOutputs) -> list[Candidate]:
         cands: dict[str, Candidate] = {}
+        areas: dict[str, float] = {}
+        for o in raw.florence_objects:
+            key = self.sk.lemma(o["label"])
+            areas[key] = areas.get(key, 0.0) + o["area"]
         for src, words in self.source_lists(raw).items():
             for rank, w in enumerate(words):
                 key = self.sk.lemma(w)
@@ -91,6 +101,9 @@ class Hybrid:
                 c = cands.setdefault(key, Candidate(key))
                 c.sources.add(src)
                 c.best_rank = min(c.best_rank, rank)
+                c.source_ranks[src] = min(c.source_ranks.get(src, rank), rank)
+                if src == "vlm_objects":
+                    c.od_area = areas.get(key, 0.0)
         return list(cands.values())
 
     def score_candidates(self, raw: RawOutputs, cands: list[Candidate], prompt: str) -> None:

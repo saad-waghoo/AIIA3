@@ -4,6 +4,7 @@ Florence-2 is a task-prompted VLM: it does not follow free-text instructions
 such as "list keywords". We query two of its built-in task prompts:
   <OD>                    object detection -> labels + boxes
   <MORE_DETAILED_CAPTION> a long, paragraph-style description
+  <CAPTION>               a one-sentence caption (hallucination ablation)
 and turn both into keyword candidates (see captionscope/methods/vlm.py).
 Uses the native transformers port (florence-community/Florence-2-base), so no
 trust_remote_code is needed.
@@ -17,6 +18,7 @@ from PIL import Image
 
 TASK_OD = "<OD>"
 TASK_DETAILED = "<MORE_DETAILED_CAPTION>"
+TASK_SHORT = "<CAPTION>"
 
 
 class Florence2:
@@ -42,12 +44,15 @@ class Florence2:
         )
 
     @torch.inference_mode()
-    def run(self, images: Sequence[Image.Image], task: str) -> list:
+    def run(self, images: Sequence[Image.Image], task: str, max_new_tokens: int | None = None) -> list:
         images = list(images)
         inputs = self.processor(text=[task] * len(images), images=images, return_tensors="pt").to(
             self.device, self.dtype
         )
-        ids = self.model.generate(**inputs, **self.gen_kwargs)
+        kwargs = dict(self.gen_kwargs)
+        if max_new_tokens is not None:
+            kwargs["max_new_tokens"] = max_new_tokens
+        ids = self.model.generate(**inputs, **kwargs)
         texts = self.processor.batch_decode(ids, skip_special_tokens=False)
         return [
             self.processor.post_process_generation(t, task=task, image_size=(im.width, im.height))[task]
@@ -67,3 +72,7 @@ class Florence2:
 
     def detailed_caption(self, images: Sequence[Image.Image]) -> list[str]:
         return [str(t).strip() for t in self.run(images, TASK_DETAILED)]
+
+    def short_caption(self, images: Sequence[Image.Image], max_new_tokens: int = 40) -> list[str]:
+        """One-sentence caption (<CAPTION>), used by the hallucination ablation."""
+        return [str(t).strip() for t in self.run(images, TASK_SHORT, max_new_tokens)]

@@ -66,3 +66,13 @@ def test_splits_are_deterministic_and_disjoint():
     assert not set(a["test"]) & set(a["dev"])
     assert not (set(a["test"]) | set(a["dev"])) & set(a["pool"])
     assert make_splits(ids, 1000, 200, seed=7)["test"] != a["test"]
+
+
+def test_train_split_is_carved_from_pool():
+    ids = list(range(5000))
+    a = make_splits(ids, 1000, 200, seed=42)
+    b = make_splits(ids, 1000, 200, seed=42, n_train=1000)
+    assert a["test"] == b["test"] and a["dev"] == b["dev"] and a["pool"] == b["pool"]
+    assert len(b["train"]) == 1000 and len(b["fit"]) == 2800
+    assert not set(b["train"]) & set(b["fit"])
+    assert set(b["train"]) | set(b["fit"]) == set(b["pool"])

@@ -19,3 +19,5 @@ cache/
 .gradio/
 results/smoke/
 .claude/
+data/flickr30k/
+data/nltk_data/

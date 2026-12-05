@@ -7,9 +7,9 @@ Usage:
 What it downloads (into data/coco/, which is git-ignored):
   1. annotations_trainval2017.zip (~241 MB) from images.cocodataset.org; only
      captions_val2017.json is kept.
-  2. The 1,000 test + 200 dev images, one by one (~190 MB), from
-     images.cocodataset.org/val2017/. Pool images are not needed: methods only
-     use the pool's captions.
+  2. The 1,000 test + 200 dev + 1,000 train images, one by one (~350 MB),
+     from images.cocodataset.org/val2017/. The 2,800 "fit" images are not
+     needed: methods only use their captions.
 
 Licence: COCO annotations are CC BY 4.0 (cocodataset.org/#termsofuse). Images
 belong to their Flickr owners under the licences listed in the annotation file;
@@ -97,7 +97,7 @@ def main() -> None:
             z.extractall(root)
         zpath.unlink()
     else:
-        ensure_images(cfg, ["test", "dev"])
+        ensure_images(cfg, ["test", "dev", "train"])
     print("done")
 
 
