@@ -9,6 +9,9 @@ image captioner and a vision-language model, re-ranks them with CLIP and a learn
 returns fewer words when it is unsure. Everything is evaluated on 1,000 MS COCO images with bootstrap
 confidence intervals, and on Flickr30k to test transfer to a second dataset.
 
+**Project page:** https://huggingface.co/spaces/saadwaghoo/captionscope
+(the interactive demo runs locally for now; see [Demo](#demo-gradio-hugging-face-spaces-ready))
+
 ![CaptionScope demo: pick a photo, choose Find keywords, and compare five methods' ranked keywords with their scores](docs/demo.gif)
 
 > Started as a TF-IDF keyword extractor for Flickr8k captions (still in `src/` and `main.py`, see
