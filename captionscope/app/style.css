@@ -27,7 +27,9 @@
 }
 
 body, .gradio-container { background: var(--cs-paper) !important; }
-.gradio-container { max-width: 1180px !important; margin: 0 auto !important; padding: 0 24px !important; }
+.gradio-container { max-width: 1280px !important; margin: 0 auto !important; padding: 0 24px !important; }
+/* Gradio caps .main at 768-1024px by breakpoint; let our own max-width decide instead */
+.gradio-container .main.app { max-width: none !important; padding-left: 0 !important; padding-right: 0 !important; }
 .gradio-container, .gradio-container p, .gradio-container li {
   font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
   color: var(--cs-ink);
@@ -70,17 +72,18 @@ body, .gradio-container { background: var(--cs-paper) !important; }
 
 /* ---------- ranked keyword list (shared by landing + results) ---------- */
 .cs-list { list-style: none; margin: 0; padding: 0; }
+/* row 1: rank + keyword (full width); row 2: score bar + score */
 .cs-list li {
-  display: grid; grid-template-columns: 1.4em 1fr auto; column-gap: 8px; row-gap: 4px;
-  align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--cs-line);
+  display: grid; grid-template-columns: 1.4em 1fr auto; column-gap: 8px; row-gap: 3px;
+  align-items: center; padding: 7px 0; border-bottom: 1px solid var(--cs-line);
 }
 .cs-list li:last-child { border-bottom: none; }
 /* numbers use Bricolage: Atkinson's slashed zero reads like a letter in a score column */
 .cs-rank, .cs-score { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
-.cs-rank { color: var(--cs-ink-soft); font-size: 0.8rem; }
-.cs-kw { font-weight: 700; overflow-wrap: anywhere; }
-.cs-score { color: var(--cs-ink-soft); font-size: 0.9rem; }
-.cs-bar { grid-column: 2 / 4; height: 4px; background: var(--cs-wash); border-radius: 2px; overflow: hidden; }
+.cs-rank { grid-row: 1; color: var(--cs-ink-soft); font-size: 0.8rem; }
+.cs-kw { grid-column: 2 / 4; font-weight: 700; overflow-wrap: break-word; min-width: 0; }
+.cs-score { grid-column: 3; grid-row: 2; color: var(--cs-ink-soft); font-size: 0.82rem; line-height: 1; }
+.cs-bar { grid-column: 2; grid-row: 2; height: 4px; background: var(--cs-wash); border-radius: 2px; overflow: hidden; }
 .cs-bar i { display: block; height: 100%; background: var(--cs-accent); border-radius: 2px; transform-origin: left; animation: cs-grow 0.5s ease-out both; }
 @keyframes cs-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
@@ -103,12 +106,18 @@ body, .gradio-container { background: var(--cs-paper) !important; }
 
 .cs-results-title h2 { font-size: 1.35rem; margin: 12px 0 0; letter-spacing: -0.01em; }
 .cs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 14px; }
+/* wide enough screens: all five methods on one line */
+@media (min-width: 900px) {
+  .cs-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  .cs-panel { padding: 14px 12px 8px; }
+  .cs-list li { column-gap: 6px; }
+}
 .cs-panel {
   background: var(--cs-surface); border: 1px solid var(--cs-line); border-radius: 6px;
   padding: 16px 16px 10px; min-width: 0;
 }
 .cs-panel h3 { font-size: 1.1rem; margin: 0; }
-.cs-how { font-size: 0.85rem; color: var(--cs-ink-soft) !important; margin: 4px 0 10px; line-height: 1.4; min-height: 2.8em; }
+.cs-how { font-size: 0.85rem; color: var(--cs-ink-soft) !important; margin: 4px 0 10px; line-height: 1.4; min-height: 4.2em; }
 .cs-note { font-size: 0.82rem; color: var(--cs-ink-soft) !important; margin: 10px 0 4px; }
 .cs-featured { background: var(--cs-featured-bg); border-color: var(--cs-featured-bg); }
 .cs-featured h3, .cs-featured .cs-kw, .cs-featured p, .cs-featured .cs-rank, .cs-featured .cs-score { color: var(--cs-featured-ink) !important; }
