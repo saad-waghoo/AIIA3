@@ -1,0 +1,50 @@
+"""TF-IDF keyword extraction from a single generated caption.
+
+This reuses the ORIGINAL CaptionScope code in `src/` (CaptionPreprocessor and
+TfidfKeywordExtractor) unchanged. The original project fitted TF-IDF on the
+captions it was extracting from; here a generated caption is a single short
+document, so IDF weights are fitted once on the held-out "pool" captions
+(images that are in neither test nor dev), and the BLIP caption is then
+transformed with that fitted vectorizer.
+"""
+from __future__ import annotations
+
+from typing import Sequence
+
+import numpy as np
+
+from src.keyword_extractor import TfidfKeywordExtractor
+from src.preprocess import CaptionPreprocessor
+
+
+class CaptionTfidf:
+    def __init__(self, ngram_range: tuple[int, int] = (1, 1), max_df: float = 0.85):
+        self.preprocessor = CaptionPreprocessor(use_lemmatization=True)
+        self.extractor = TfidfKeywordExtractor(top_k=10, ngram_range=tuple(ngram_range), max_df=max_df)
+        self.fitted = False
+
+    def preprocess(self, text: str) -> str:
+        return " ".join(self.preprocessor.preprocess_text(text))
+
+    def fit(self, documents: Sequence[str]) -> "CaptionTfidf":
+        """Fit IDF on raw documents (e.g. the 5 captions of each pool image joined)."""
+        self.extractor.fit([self.preprocess(d) for d in documents])
+        self.fitted = True
+        return self
+
+    def extract(self, text: str, top_k: int = 10) -> list[tuple[str, float]]:
+        if not self.fitted:
+            raise RuntimeError("call fit() first")
+        row = self.extractor.vectorizer.transform([self.preprocess(text)])
+        if row.nnz == 0:
+            return []
+        names = self.extractor.feature_names
+        order = np.argsort(-row.data, kind="stable")
+        out = []
+        for pos in order:
+            term = str(names[row.indices[pos]])
+            if self.extractor._is_informative_term(term):
+                out.append((term, round(float(row.data[pos]), 4)))
+            if len(out) == top_k:
+                break
+        return out
