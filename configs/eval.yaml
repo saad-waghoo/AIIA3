@@ -1,0 +1,54 @@
+# CaptionScope evaluation config.
+# Reproduce everything with:
+#   python -m captionscope.eval.run --config configs/eval.yaml
+
+seed: 42
+device: auto            # auto = cuda > mps > cpu; or force "cpu", "cuda", "mps"
+cache_dir: cache        # model outputs are cached here, keyed by image id
+results_dir: results
+
+data:
+  root: data/coco                       # filled by scripts/download_coco.py
+  captions_file: annotations/captions_val2017.json
+  image_dir: val2017
+  n_test: 1000                          # fixed random sample (seed above)
+  n_dev: 200                            # separate set, used ONLY for tuning
+  # All remaining val2017 images form the "pool": used to fit TF-IDF IDF
+  # weights and to build the CLIP zero-shot vocabulary. Never evaluated on.
+
+ground_truth:
+  spacy_model: en_core_web_sm
+  pos: [NOUN, ADJ, VERB]
+  min_support: 2                        # keyword must appear in >= 2 of 5 captions
+
+models:
+  captioner: Salesforce/blip-image-captioning-base
+  vlm: florence-community/Florence-2-base   # native transformers port of microsoft/Florence-2-base
+  clip: openai/clip-vit-base-patch32
+  keybert: sentence-transformers/all-MiniLM-L6-v2
+
+generation:
+  caption_max_new_tokens: 30
+  caption_num_beams: 3
+  vlm_max_new_tokens: 128
+  vlm_num_beams: 3
+
+methods:
+  tfidf_max_df: 0.85
+  keybert_ngram: [1, 1]
+  zeroshot_vocab_size: 1000             # most frequent content lemmas in the pool
+  clip_prompt: "a photo of {}."         # default; hybrid tunes this on dev
+
+hybrid:
+  # Grid searched on the dev set only. The best setting by dev F1@10 is
+  # frozen and then applied once to the test set.
+  prompts: ["a photo of {}.", "{}", "a photo containing {}."]
+  agreement_weight: [0.0, 0.01, 0.02, 0.04]   # bonus per extra source that proposed the keyword
+  min_score: [null, 0.20, 0.22, 0.24]         # drop candidates below this CLIP cosine
+
+eval:
+  ks: [5, 10]
+  bootstrap_samples: 1000
+  ci: 0.95
+  n_examples: 20
+  max_test_images: null                 # set to 50 for a smoke test (or pass --limit 50)
