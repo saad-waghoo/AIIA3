@@ -43,7 +43,7 @@ EXAMPLES = sorted(str(p) for p in (HERE / "examples").glob("*.jpg"))
 FONTS = (
     '<link rel="preconnect" href="https://fonts.googleapis.com">'
     '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-    '<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700'
+    '<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;700'
     '&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet">'
 )
 
@@ -68,13 +68,22 @@ FACTS = """
 </ul>
 """
 
-INTRO = """
+INTRO_LEARNED = """
 <div class="cs-intro">
   <h2>Find keywords for a photo</h2>
   <p>Upload or paste a picture (or pick an example below it), then choose <b>Find keywords</b>.
   The first panel shows CaptionScope's answer with a confidence for each word: its estimated
   chance of being right. The other panels show the individual methods, with a bar for each
   word's CLIP score, which is how strongly CLIP links that word to your photo.</p>
+</div>
+"""
+
+INTRO_CLIP = """
+<div class="cs-intro">
+  <h2>Find keywords for a photo</h2>
+  <p>Upload or paste a picture (or pick an example below it), then choose <b>Find keywords</b>.
+  Each panel is one method. The bar next to each word is its CLIP score: how strongly CLIP
+  links that word to your photo.</p>
 </div>
 """
 
@@ -193,10 +202,11 @@ class DemoEngine:
             return [main, hybrid_panel,
                     Panel("Florence-2", "Detected objects, then words from its description", florence),
                     tfidf_panel, clip_panel]
+        keybert = clip_rows(self._clip_pairs("blip_keybert", raw, top_k))
         return [Panel("CLIP hybrid", "BLIP and Florence-2 suggestions, re-ranked by CLIP", hybrid_rows, featured=True),
                 Panel("Florence-2", "Detected objects, then words from its description", florence),
-                Panel("BLIP + KeyBERT", "KeyBERT applied to BLIP's one-line caption",
-                      clip_rows(self._clip_pairs("blip_keybert", raw, top_k))),
+                Panel("BLIP + KeyBERT", "KeyBERT applied to BLIP's one-line caption", keybert,
+                      note=short_note(keybert)),
                 tfidf_panel, clip_panel]
 
     def run(self, image, top_k: int = 10, fast: bool = False):
@@ -213,7 +223,7 @@ def theme() -> gr.themes.Base:
     return gr.themes.Base(
         primary_hue=gr.themes.colors.blue,
         neutral_hue=gr.themes.colors.slate,
-        font=[gr.themes.GoogleFont("Atkinson Hyperlegible"), "system-ui", "sans-serif"],
+        font=[gr.themes.GoogleFont("Public Sans"), "system-ui", "sans-serif"],
         radius_size=gr.themes.sizes.radius_sm,
     ).set(
         body_background_fill="#eef3f8",
@@ -269,7 +279,7 @@ def build_demo(config: str = "configs/eval.yaml") -> gr.Blocks:
                     find = gr.Button("Find keywords", elem_classes="cs-find", size="lg")
                     gr.HTML(f'<p class="cs-privacy">{PRIVACY}</p>')
                 with gr.Column(scale=7, min_width=280):
-                    gr.HTML(INTRO)
+                    gr.HTML(INTRO_LEARNED if engine.learned is not None else INTRO_CLIP)
                     captions = gr.HTML()
             gr.HTML('<div class="cs-results-title"><h2>Keywords by method</h2></div>')
             results = gr.HTML(empty_results_html())

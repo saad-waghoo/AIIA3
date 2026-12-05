@@ -31,7 +31,7 @@ body, .gradio-container { background: var(--cs-paper) !important; }
 /* Gradio caps .main at 768-1024px by breakpoint; let our own max-width decide instead */
 .gradio-container .main.app { max-width: none !important; padding-left: 0 !important; padding-right: 0 !important; }
 .gradio-container, .gradio-container p, .gradio-container li {
-  font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
+  font-family: "Public Sans", system-ui, sans-serif;
   color: var(--cs-ink);
 }
 .gradio-container h1, .gradio-container h2, .gradio-container h3, .cs-wordmark {
@@ -78,7 +78,7 @@ body, .gradio-container { background: var(--cs-paper) !important; }
   align-items: center; padding: 7px 0; border-bottom: 1px solid var(--cs-line);
 }
 .cs-list li:last-child { border-bottom: none; }
-/* numbers use Bricolage: Atkinson's slashed zero reads like a letter in a score column */
+/* numbers use Bricolage's tabular figures so score columns line up */
 .cs-rank, .cs-score { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 .cs-rank { grid-row: 1; color: var(--cs-ink-soft); font-size: 0.8rem; }
 .cs-kw { grid-column: 2 / 4; font-weight: 700; overflow-wrap: break-word; min-width: 0; }
