@@ -134,3 +134,15 @@ def test_synonym_metrics():
     m = image_metrics(j, gt, synonyms=True)
     assert m["P@5_syn"] == pytest.approx(2 / 5)
     assert m["P@5"] == pytest.approx(2 / 5)
+
+
+def test_synonym_metric_never_stricter_for_phrases():
+    from captionscope.eval.synonyms import ensure_wordnet
+
+    ensure_wordnet()
+    nlp = load_spacy()
+    caps = ["A red bus on a city street.", "A red bus parked on the street.", "A bus in the city."]
+    gt = build_ground_truth(4, caps, nlp)
+    j = judge_keywords(["bus", "red bus", "street", "bus"], gt, make_lemmatizer(nlp), use_synonyms=True)
+    assert [x.correct for x in j] == [True, True, True, False]
+    assert [x.correct_syn for x in j] == [x.correct for x in j]   # same as exact here

@@ -89,10 +89,15 @@ def judge_keywords(
         if use_synonyms and terms:
             covered = tuple(sorted({s for s in gt.supported for t in terms if match(t, s)}))
             correct_syn = all(any_match(t, gt.supported) for t in terms)
-            # a synonym repeat ("couch" after "sofa") adds nothing new
-            if correct_syn and covered and set(covered) <= covered_so_far:
+            if duplicate:
                 correct_syn = False
-            covered_so_far.update(covered)
+            # a single-word synonym repeat ("couch" after "sofa") adds nothing new.
+            # Multi-word keywords follow the exact rule ("red bus" after "bus" still counts),
+            # so the synonym metric is never stricter than the exact one.
+            elif len(terms) == 1:
+                if correct_syn and covered and set(covered) <= covered_so_far:
+                    correct_syn = False
+                covered_so_far.update(covered)
             if hallucinated:
                 halluc_syn = not any(all(any_match(t, m) for t in terms) for m in gt.caption_mentions)
         out.append(Judgement(kw, terms, correct and not duplicate, hallucinated, duplicate,
