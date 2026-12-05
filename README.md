@@ -1,7 +1,6 @@
 # CaptionScope: ranked keywords for an image, evaluated on MS COCO and Flickr30k
 
-[![tests](https://github.com/OWNER/REPO/actions/workflows/tests.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/tests.yml)
-<!-- After pushing to GitHub, replace OWNER/REPO above with your username/repository. -->
+[![tests](https://github.com/saad-waghoo/AIIA3/actions/workflows/tests.yml/badge.svg)](https://github.com/saad-waghoo/AIIA3/actions/workflows/tests.yml)
 
 Upload an image with **no caption** and CaptionScope returns ranked keywords, each with a calibrated
 confidence (an estimate of the chance the word is right). The project compares several ways of doing
@@ -105,7 +104,11 @@ captioner-only vs VLM-only, with vs without CLIP, and hand-tuned vs learned rank
 All numbers come from `python -m captionscope.eval.run --config configs/eval.yaml`; the generated
 tables are in [`results/summary.md`](results/summary.md) and [`results/metrics.csv`](results/metrics.csv).
 
-RESULTS_TABLE_PLACEHOLDER
+> **Final results are being generated.** The learned re-ranker and the Flickr30k evaluation need
+> about an hour of model inference. Until that run lands, [`results/summary.md`](results/summary.md)
+> holds the earlier baseline run (commit `1eeae90`: 1,000 COCO test images, before the train/fit split,
+> re-ranker, synonym metrics and Flickr30k were added). The final run will change those numbers slightly,
+> because TF-IDF and the CLIP vocabulary are now fitted on the 2,800-image fit split instead of 3,800 images.
 
 ## Reproduce
 
