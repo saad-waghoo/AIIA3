@@ -51,4 +51,5 @@ eval:
   bootstrap_samples: 1000
   ci: 0.95
   n_examples: 20
+  timing_images: 50                     # uncached latency benchmark on the first N test images
   max_test_images: null                 # set to 50 for a smoke test (or pass --limit 50)
