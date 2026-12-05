@@ -1,12 +1,15 @@
 {
   "n_test": 1000,
   "n_dev": 200,
+  "n_train": 1000,
+  "n_fit": 2800,
+  "n_flickr30k": 1000,
   "seed": 42,
   "spacy": "en_core_web_sm",
   "min_support": 2,
   "hardware": "Apple M5 (MPS GPU backend)",
-  "git": "775a595-dirty",
-  "timestamp": "2026-12-05 17:05 UTC",
+  "git": "d2604ad",
+  "timestamp": "2026-12-05 19:44 UTC",
   "ci": 0.95,
   "n_boot": 1000,
   "hybrid_params": {
@@ -14,5 +17,39 @@
     "agreement_weight": 0.06,
     "min_score": null
   },
-  "zeroshot_vocab_size": 1000
+  "hybrid_short_params": {
+    "prompt": "a photo of {}.",
+    "agreement_weight": 0.12,
+    "min_score": null
+  },
+  "reranker": {
+    "C": 10.0,
+    "threshold": 0.2,
+    "n_train_candidates": 33530,
+    "train_positive_rate": 0.1253802564867283,
+    "coefficients": {
+      "clip": 0.152,
+      "clip_z": 0.73,
+      "clip_rank_pct": 0.09,
+      "n_sources": 0.418,
+      "src_captioner": 0.285,
+      "src_objects": 0.154,
+      "src_caption": -0.117,
+      "src_short": 0.465,
+      "log_rank_captioner": 0.042,
+      "log_rank_caption": -0.173,
+      "sqrt_od_area": 0.003,
+      "log_prior_df": 0.631,
+      "pos_noun": 0.117,
+      "pos_adj": -0.209,
+      "pos_verb": 0.03,
+      "n_words": 0.19,
+      "log_n_candidates": -0.114
+    }
+  },
+  "zeroshot_vocab_size": 1000,
+  "platt": {
+    "coef": 34.83514924783167,
+    "intercept": -10.599896613012104
+  }
 }

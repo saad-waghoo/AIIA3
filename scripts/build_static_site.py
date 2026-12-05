@@ -185,6 +185,7 @@ code { font-size:0.9em; }
 about each word. It compares five approaches, from a classic TF-IDF baseline to a hybrid that pools two
 vision-language models, re-ranks them with CLIP and a learned model, and stops early when it is unsure.</p>
 <div class="buttons"><a class="btn" href="__GITHUB__">See the code on GitHub</a>
+<a class="btn ghost" href="__GITHUB__/blob/main/docs/report.pdf">Read the report (PDF)</a>
 <a class="btn ghost" href="#results">Jump to results</a>
 <span class="soon">The live demo will run on this page soon. Below is a recording of it.</span></div>
 </div>

@@ -2,7 +2,7 @@
 
 Legend: **bold ✓** = correct (supported by >= 2 captions); ~~strike ✗~~ = hallucinated (no caption mentions it); plain = mentioned by a caption but not supported.
 
-Selection is automatic and reproducible: a third random, a third the hybrid's lowest F1@10, a third its highest hallucination rate.
+Selection is automatic and reproducible: a third random, a third the lowest F1@10 of `hybrid_learned_adaptive`, a third its highest hallucination rate.
 
 ## 1. Image 66635 (random sample)
 
@@ -24,6 +24,8 @@ Selection is automatic and reproducible: a third random, a third the hybrid's lo
 
 **Florence-2 detailed caption:** The image shows a wooden desk with a computer monitor and keyboard on it. The monitor is white and has a black screen. The keyboard is white with a silver trackpad and there is a white mouse on the right side of the desk. On the left side, there are a few other items on the desk, including a laptop and a notebook. The desk appears to be in a corner of a room with a beige wall and a wooden shelf above it.
 
+**Florence-2 short caption:** A desktop computer sitting on top of a wooden desk.
+
 | Method | F1@10 | Keywords (ranked) |
 |---|---|---|
 | Captioner: BLIP + TF-IDF unigram (original code) | 0.53 | **mouse** ✓, **keyboard** ✓, **desk** ✓, **computer** ✓ |
@@ -34,7 +36,10 @@ Selection is automatic and reproducible: a third random, a third the hybrid's lo
 | Ablation: hybrid without CLIP re-ranking | 0.69 | **desk** ✓, **computer** ✓, **keyboard** ✓, **mouse** ✓, ~~image~~ ✗, ~~television~~ ✗, wooden, **computer keyboard** ✓, ~~book~~ ✗, **computer mouse** ✓ |
 | Ablation: captioner candidates + CLIP re-rank | 0.53 | **desk** ✓, **computer** ✓, **keyboard** ✓, **mouse** ✓ |
 | Ablation: VLM candidates + CLIP re-rank | 0.75 | **desk** ✓, **monitor** ✓, **computer** ✓, apple, ~~trackpad~~ ✗, **computer keyboard** ✓, **computer mouse** ✓, ~~laptop~~ ✗, ~~screen~~ ✗, **keyboard** ✓ |
-| Hybrid (main): captioner ∪ VLM, CLIP re-ranked | 0.82 | **desk** ✓, **computer** ✓, **keyboard** ✓, **mouse** ✓, **monitor** ✓, apple, ~~trackpad~~ ✗, **computer keyboard** ✓, **computer mouse** ✓, ~~laptop~~ ✗ |
+| Ablation: hybrid with Florence short caption (no detailed) | 0.69 | **desk** ✓, **computer** ✓, ~~desktop~~ ✗, apple, **computer keyboard** ✓, **computer mouse** ✓, **keyboard** ✓, ~~television~~ ✗, **mouse** ✓, sit |
+| Hybrid: captioner ∪ VLM, CLIP re-ranked | 0.82 | **desk** ✓, **computer** ✓, **keyboard** ✓, **mouse** ✓, **monitor** ✓, apple, ~~trackpad~~ ✗, **computer keyboard** ✓, **computer mouse** ✓, ~~laptop~~ ✗ |
+| Hybrid + learned re-ranker (top 10) | 0.75 | **desk** ✓, **computer** ✓, ~~desktop~~ ✗, sit, **keyboard** ✓, wooden, apple, **monitor** ✓, **computer keyboard** ✓, **computer mouse** ✓ |
+| Hybrid + learned re-ranker, adaptive length | 0.40 | **desk** ✓, **computer** ✓, ~~desktop~~ ✗, sit, **keyboard** ✓ |
 
 ## 2. Image 330554 (random sample)
 
@@ -56,17 +61,22 @@ Selection is automatic and reproducible: a third random, a third the hybrid's lo
 
 **Florence-2 detailed caption:** The image shows a kitchen countertop with a blender on it. The blender is black and silver in color and has a large glass jar on top. The jar is filled with a dark brown liquid, which appears to be a mixture of coffee and other ingredients. There is a power cord plugged into the blender and a few other kitchen utensils scattered around the countertop. The countertop is made of granite and there is a window in the background.
 
+**Florence-2 short caption:** A blender sitting on top of a kitchen counter.
+
 | Method | F1@10 | Keywords (ranked) |
 |---|---|---|
 | Captioner: BLIP + TF-IDF unigram (original code) | 0.29 | **blender** ✓, **counter** ✓, kitchen, ~~sit~~ ✗ |
-| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.29 | ~~blender sit~~ ✗, counter kitchen, **blender** ✓, ~~sit counter~~ ✗, **counter** ✓, kitchen, ~~sit~~ ✗ |
+| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.29 | ~~blender sit~~ ✗, counter kitchen, ~~sit counter~~ ✗, **blender** ✓, **counter** ✓, kitchen, ~~sit~~ ✗ |
 | Captioner: BLIP + KeyBERT | 0.29 | kitchen, **blender** ✓, **counter** ✓, ~~sit~~ ✗ |
 | VLM only: Florence-2 (objects + detailed caption) | 0.14 | **blender** ✓, ~~power plug socket~~ ✗, ~~image~~ ✗, kitchen, ~~countertop~~ ✗, ~~black~~ ✗, ~~silver~~ ✗, ~~color~~ ✗, ~~large~~ ✗, ~~glass~~ ✗ |
 | CLIP zero-shot (1,000-word vocabulary) | 0.29 | **blender** ✓, ~~coffee~~ ✗, ~~stove~~ ✗, ~~appliance~~ ✗, ~~countertop~~ ✗, ~~homemade~~ ✗, ~~cutting~~ ✗, ~~juice~~ ✗, ~~machine~~ ✗, **counter** ✓ |
 | Ablation: hybrid without CLIP re-ranking | 0.29 | **blender** ✓, kitchen, ~~image~~ ✗, ~~power plug socket~~ ✗, ~~sit~~ ✗, **counter** ✓, ~~countertop~~ ✗, ~~black~~ ✗, ~~silver~~ ✗, ~~color~~ ✗ |
 | Ablation: captioner candidates + CLIP re-rank | 0.29 | **blender** ✓, **counter** ✓, kitchen, ~~sit~~ ✗ |
 | Ablation: VLM candidates + CLIP re-rank | 0.14 | **blender** ✓, ~~coffee~~ ✗, ~~mixture~~ ✗, ~~countertop~~ ✗, fill, ~~brown~~ ✗, ~~ingredient~~ ✗, ~~plug~~ ✗, ~~large~~ ✗, kitchen |
-| Hybrid (main): captioner ∪ VLM, CLIP re-ranked | 0.29 | **blender** ✓, kitchen, ~~coffee~~ ✗, ~~mixture~~ ✗, ~~countertop~~ ✗, **counter** ✓, fill, ~~brown~~ ✗, ~~ingredient~~ ✗, ~~plug~~ ✗ |
+| Ablation: hybrid with Florence short caption (no detailed) | 0.29 | **blender** ✓, **counter** ✓, kitchen, ~~sit~~ ✗, ~~power plug socket~~ ✗ |
+| Hybrid: captioner ∪ VLM, CLIP re-ranked | 0.29 | **blender** ✓, kitchen, ~~coffee~~ ✗, ~~mixture~~ ✗, ~~countertop~~ ✗, **counter** ✓, fill, ~~brown~~ ✗, ~~ingredient~~ ✗, ~~plug~~ ✗ |
+| Hybrid + learned re-ranker (top 10) | 0.29 | **blender** ✓, kitchen, **counter** ✓, ~~sit~~ ✗, ~~coffee~~ ✗, fill, ~~image~~ ✗, ~~countertop~~ ✗, ~~brown~~ ✗, ~~large~~ ✗ |
+| Hybrid + learned re-ranker, adaptive length | 0.29 | **blender** ✓, kitchen, **counter** ✓, ~~sit~~ ✗ |
 
 ## 3. Image 128699 (random sample)
 
@@ -88,17 +98,22 @@ Selection is automatic and reproducible: a third random, a third the hybrid's lo
 
 **Florence-2 detailed caption:** The image shows a skateboarder in mid-air, performing a trick on a brick wall. He is wearing a grey t-shirt, blue jeans, and a black baseball cap. His skateboard is black and white and he is in the middle of a jump. The background shows a cityscape with buildings and a blue sky with white clouds. There are a few people standing on the wall watching the trick.
 
+**Florence-2 short caption:** A man riding a skateboard on top of a brick wall.
+
 | Method | F1@10 | Keywords (ranked) |
 |---|---|---|
 | Captioner: BLIP + TF-IDF unigram (original code) | 0.31 | trick, doing, **skateboard** ✓, **man** ✓ |
 | Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.31 | **man** ✓, trick skateboard, trick, doing, **skateboard** ✓ |
 | Captioner: BLIP + KeyBERT | 0.31 | **skateboard** ✓, trick, **man** ✓, doing |
 | VLM only: Florence-2 (objects + detailed caption) | 0.15 | ~~person~~ ✗, **skateboard** ✓, ~~baseball cap~~ ✗, ~~sunglass~~ ✗, ~~image~~ ✗, ~~skateboarder~~ ✗, ~~mid~~ ✗, air, ~~perform~~ ✗, trick |
-| CLIP zero-shot (1,000-word vocabulary) | 0.31 | skate, ~~skateboarder~~ ✗, **skateboard** ✓, ~~stunt~~ ✗, **jump** ✓, ~~rider~~ ✗, ~~flight~~ ✗, ~~flying~~ ✗, ~~ledge~~ ✗, ~~snowboarder~~ ✗ |
+| CLIP zero-shot (1,000-word vocabulary) | 0.31 | skate, ~~skateboarder~~ ✗, **skateboard** ✓, ~~stunt~~ ✗, **jump** ✓, ~~rider~~ ✗, ~~flight~~ ✗, ~~ledge~~ ✗, ~~snowboarder~~ ✗, ~~perform~~ ✗ |
 | Ablation: hybrid without CLIP re-ranking | 0.31 | **skateboard** ✓, trick, ~~image~~ ✗, **man** ✓, ~~person~~ ✗, ~~skateboarder~~ ✗, ~~baseball cap~~ ✗, ~~mid~~ ✗, air, ~~sunglass~~ ✗ |
 | Ablation: captioner candidates + CLIP re-rank | 0.31 | **skateboard** ✓, trick, doing, **man** ✓ |
 | Ablation: VLM candidates + CLIP re-rank | 0.31 | **skateboard** ✓, ~~skateboarder~~ ✗, **jump** ✓, ~~perform~~ ✗, air, trick, ~~wear~~ ✗, ~~background~~ ✗, ~~jean~~ ✗, ~~person~~ ✗ |
-| Hybrid (main): captioner ∪ VLM, CLIP re-ranked | 0.31 | **skateboard** ✓, trick, ~~skateboarder~~ ✗, **jump** ✓, ~~perform~~ ✗, air, doing, ~~wear~~ ✗, ~~background~~ ✗, ~~jean~~ ✗ |
+| Ablation: hybrid with Florence short caption (no detailed) | 0.31 | **skateboard** ✓, **man** ✓, ~~ride~~ ✗, trick, doing, ~~person~~ ✗, brick, ~~wall~~ ✗, ~~baseball cap~~ ✗, ~~sunglass~~ ✗ |
+| Hybrid: captioner ∪ VLM, CLIP re-ranked | 0.31 | **skateboard** ✓, trick, ~~skateboarder~~ ✗, **jump** ✓, ~~perform~~ ✗, air, doing, ~~wear~~ ✗, ~~background~~ ✗, ~~jean~~ ✗ |
+| Hybrid + learned re-ranker (top 10) | 0.46 | **skateboard** ✓, **man** ✓, ~~ride~~ ✗, ~~skateboarder~~ ✗, ~~wall~~ ✗, trick, brick, **jump** ✓, air, ~~person~~ ✗ |
+| Hybrid + learned re-ranker, adaptive length | 0.31 | **skateboard** ✓, **man** ✓, ~~ride~~ ✗, ~~skateboarder~~ ✗, ~~wall~~ ✗, trick, brick |
 
 ## 4. Image 432898 (random sample)
 
@@ -120,17 +135,22 @@ Selection is automatic and reproducible: a third random, a third the hybrid's lo
 
 **Florence-2 detailed caption:** The image shows a large open field with a group of people flying kites in the sky. The sky is cloudy and the grass is green. In the foreground, there is a man wearing a white t-shirt and khaki shorts, holding a kite in his hand. He is walking towards the kite with a smile on his face. Behind him, there are several other kites of different colors and designs, including red, blue, and white. There are also several tents and tents set up in the background, suggesting that this is an outdoor event or festival.
 
+**Florence-2 short caption:** A man flying a kite in a field of people.
+
 | Method | F1@10 | Keywords (ranked) |
 |---|---|---|
 | Captioner: BLIP + TF-IDF unigram (original code) | 0.40 | **kite** ✓, **fly** ✓, **man** ✓ |
 | Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.55 | **fly kite** ✓, **man fly** ✓, **kite** ✓, **fly** ✓, **man** ✓ |
 | Captioner: BLIP + KeyBERT | 0.40 | **kite** ✓, **fly** ✓, **man** ✓ |
 | VLM only: Florence-2 (objects + detailed caption) | 0.40 | **kite** ✓, ~~flag~~ ✗, car, ~~balloon~~ ✗, ~~image~~ ✗, ~~large~~ ✗, **open** ✓, **field** ✓, ~~group~~ ✗, ~~people~~ ✗ |
-| CLIP zero-shot (1,000-word vocabulary) | 0.27 | **flying** ✓, ~~throw~~ ✗, ~~spectator~~ ✗, ~~event~~ ✗, ~~landing~~ ✗, **field** ✓, ~~playing~~ ✗, ~~stunt~~ ✗, ~~play~~ ✗, ~~setting~~ ✗ |
+| CLIP zero-shot (1,000-word vocabulary) | 0.13 | ~~balloon~~ ✗, ~~throw~~ ✗, ~~event~~ ✗, ~~landing~~ ✗, **field** ✓, ~~playing~~ ✗, ~~stunt~~ ✗, ~~play~~ ✗, ~~setting~~ ✗, ~~flight~~ ✗ |
 | Ablation: hybrid without CLIP re-ranking | 0.67 | **kite** ✓, **man** ✓, **fly** ✓, ~~image~~ ✗, ~~flag~~ ✗, ~~large~~ ✗, car, **open** ✓, ~~balloon~~ ✗, **field** ✓ |
 | Ablation: captioner candidates + CLIP re-rank | 0.40 | **kite** ✓, **fly** ✓, **man** ✓ |
 | Ablation: VLM candidates + CLIP re-rank | 0.40 | **kite** ✓, ~~festival~~ ✗, ~~balloon~~ ✗, ~~event~~ ✗, **field** ✓, ~~tent~~ ✗, ~~outdoor~~ ✗, ~~background~~ ✗, ~~foreground~~ ✗, **open** ✓ |
-| Hybrid (main): captioner ∪ VLM, CLIP re-ranked | 0.53 | **kite** ✓, ~~festival~~ ✗, **fly** ✓, **man** ✓, ~~balloon~~ ✗, ~~event~~ ✗, **field** ✓, ~~tent~~ ✗, ~~outdoor~~ ✗, ~~background~~ ✗ |
+| Ablation: hybrid with Florence short caption (no detailed) | 0.53 | **kite** ✓, **fly** ✓, **man** ✓, ~~balloon~~ ✗, **field** ✓, ~~people~~ ✗, ~~flag~~ ✗, car |
+| Hybrid: captioner ∪ VLM, CLIP re-ranked | 0.53 | **kite** ✓, ~~festival~~ ✗, **fly** ✓, **man** ✓, ~~balloon~~ ✗, ~~event~~ ✗, **field** ✓, ~~tent~~ ✗, ~~outdoor~~ ✗, ~~background~~ ✗ |
+| Hybrid + learned re-ranker (top 10) | 0.53 | **kite** ✓, **field** ✓, **man** ✓, **fly** ✓, ~~people~~ ✗, ~~balloon~~ ✗, ~~festival~~ ✗, ~~event~~ ✗, ~~background~~ ✗, ~~group~~ ✗ |
+| Hybrid + learned re-ranker, adaptive length | 0.53 | **kite** ✓, **field** ✓, **man** ✓, **fly** ✓, ~~people~~ ✗ |
 
 ## 5. Image 146498 (random sample)
 
@@ -152,6 +172,8 @@ Selection is automatic and reproducible: a third random, a third the hybrid's lo
 
 **Florence-2 detailed caption:** The image shows a street sign on a pole in the middle of a construction site. The sign is green in color and has the words "S Lane St 600" and "12th Ave S" written on it. The street sign is attached to a metal pole and is located on the right side of the image. In the background, there are buildings and trees, indicating that the site is located in a residential area. The sky is overcast and the ground is covered in gravel.
 
+**Florence-2 short caption:** A green street sign sitting on the side of a road.
+
 | Method | F1@10 | Keywords (ranked) |
 |---|---|---|
 | Captioner: BLIP + TF-IDF unigram (original code) | 0.31 | **sign** ✓, green, **street** ✓, ~~white~~ ✗ |
@@ -162,7 +184,10 @@ Selection is automatic and reproducible: a third random, a third the hybrid's lo
 | Ablation: hybrid without CLIP re-ranking | 0.41 | green, **street** ✓, **sign** ✓, ~~image~~ ✗, **street sign** ✓, ~~pay phone~~ ✗, ~~white~~ ✗, ~~car~~ ✗, ~~awning~~ ✗, ~~pole~~ ✗ |
 | Ablation: captioner candidates + CLIP re-rank | 0.31 | **sign** ✓, **street** ✓, green, ~~white~~ ✗ |
 | Ablation: VLM candidates + CLIP re-rank | 0.41 | **street sign** ✓, **sign** ✓, ~~area~~ ✗, ~~site~~ ✗, ~~indicate~~ ✗, ~~middle~~ ✗, ~~locate~~ ✗, **street** ✓, ~~cover~~ ✗, ~~residential~~ ✗ |
-| Hybrid (main): captioner ∪ VLM, CLIP re-ranked | 0.41 | **sign** ✓, **street** ✓, **street sign** ✓, green, ~~area~~ ✗, ~~site~~ ✗, ~~indicate~~ ✗, ~~middle~~ ✗, ~~locate~~ ✗, ~~cover~~ ✗ |
+| Ablation: hybrid with Florence short caption (no detailed) | 0.41 | **sign** ✓, **street** ✓, green, **street sign** ✓, ~~road~~ ✗, ~~white~~ ✗, ~~sit~~ ✗, ~~awning~~ ✗, ~~car~~ ✗, ~~pay phone~~ ✗ |
+| Hybrid: captioner ∪ VLM, CLIP re-ranked | 0.41 | **sign** ✓, **street** ✓, **street sign** ✓, green, ~~area~~ ✗, ~~site~~ ✗, ~~indicate~~ ✗, ~~middle~~ ✗, ~~locate~~ ✗, ~~cover~~ ✗ |
+| Hybrid + learned re-ranker (top 10) | 0.41 | **sign** ✓, **street** ✓, green, ~~road~~ ✗, **street sign** ✓, ~~sit~~ ✗, ~~area~~ ✗, ~~pole~~ ✗, ~~white~~ ✗, ~~image~~ ✗ |
+| Hybrid + learned re-ranker, adaptive length | 0.41 | **sign** ✓, **street** ✓, green, ~~road~~ ✗, **street sign** ✓, ~~sit~~ ✗ |
 
 ## 6. Image 579655 (random sample)
 
@@ -184,19 +209,24 @@ Selection is automatic and reproducible: a third random, a third the hybrid's lo
 
 **Florence-2 detailed caption:** The image is a black and white portrait of a young woman sitting in a kitchen. She is holding a mobile phone to her ear and appears to be deep in thought. The woman has shoulder-length dark hair and is wearing a t-shirt. She has a serious expression on her face and is looking off to the side. In the background, there are shelves with various kitchen utensils and dishes. The overall mood of the image is somber and contemplative.
 
+**Florence-2 short caption:** A woman talking on a cell phone in a kitchen.
+
 | Method | F1@10 | Keywords (ranked) |
 |---|---|---|
 | Captioner: BLIP + TF-IDF unigram (original code) | 0.37 | **talk** ✓, ~~cell~~ ✗, **woman** ✓, ~~table~~ ✗, **sit** ✓ |
 | Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.44 | ~~table talk~~ ✗, ~~talk cell~~ ✗, **talk** ✓, **woman sit** ✓, ~~cell~~ ✗, ~~sit table~~ ✗, **woman** ✓, ~~table~~ ✗, **sit** ✓ |
 | Captioner: BLIP + KeyBERT | 0.37 | ~~cell~~ ✗, **woman** ✓, ~~table~~ ✗, **talk** ✓, **sit** ✓ |
 | VLM only: Florence-2 (objects + detailed caption) | 0.25 | **woman** ✓, ~~human face~~ ✗, ~~image~~ ✗, ~~black~~ ✗, ~~white~~ ✗, ~~portrait~~ ✗, ~~young~~ ✗, **sit** ✓, ~~kitchen~~ ✗, hold |
-| CLIP zero-shot (1,000-word vocabulary) | 0.12 | ~~pond~~ ✗, **woman** ✓, ~~striped~~ ✗, ~~girl~~ ✗, ~~jar~~ ✗, ~~jean~~ ✗, ~~sill~~ ✗, ~~friend~~ ✗, ~~person~~ ✗, ~~stove~~ ✗ |
+| CLIP zero-shot (1,000-word vocabulary) | 0.12 | ~~pond~~ ✗, **woman** ✓, ~~striped~~ ✗, ~~gaze~~ ✗, ~~girl~~ ✗, ~~jar~~ ✗, ~~listen~~ ✗, ~~jean~~ ✗, ~~sill~~ ✗, ~~friend~~ ✗ |
 | Ablation: hybrid without CLIP re-ranking | 0.37 | **woman** ✓, **sit** ✓, ~~image~~ ✗, ~~black~~ ✗, ~~human face~~ ✗, ~~table~~ ✗, ~~white~~ ✗, ~~portrait~~ ✗, **talk** ✓, ~~cell~~ ✗ |
 | Ablation: captioner candidates + CLIP re-rank | 0.37 | **woman** ✓, **talk** ✓, **sit** ✓, ~~table~~ ✗, ~~cell~~ ✗ |
 | Ablation: VLM candidates + CLIP re-rank | 0.12 | **woman** ✓, ~~contemplative~~ ✗, ~~expression~~ ✗, ~~somber~~ ✗, ~~face~~ ✗, ~~portrait~~ ✗, ~~young~~ ✗, ~~think~~ ✗, hold, look |
-| Hybrid (main): captioner ∪ VLM, CLIP re-ranked | 0.25 | **woman** ✓, **sit** ✓, ~~contemplative~~ ✗, ~~expression~~ ✗, ~~somber~~ ✗, ~~face~~ ✗, ~~portrait~~ ✗, ~~young~~ ✗, ~~think~~ ✗, hold |
+| Ablation: hybrid with Florence short caption (no detailed) | 0.50 | **woman** ✓, **talk** ✓, ~~cell~~ ✗, **sit** ✓, ~~human face~~ ✗, **phone** ✓, ~~kitchen~~ ✗, ~~table~~ ✗ |
+| Hybrid: captioner ∪ VLM, CLIP re-ranked | 0.25 | **woman** ✓, **sit** ✓, ~~contemplative~~ ✗, ~~expression~~ ✗, ~~somber~~ ✗, ~~face~~ ✗, ~~portrait~~ ✗, ~~young~~ ✗, ~~think~~ ✗, hold |
+| Hybrid + learned re-ranker (top 10) | 0.50 | **woman** ✓, **talk** ✓, **sit** ✓, **phone** ✓, ~~kitchen~~ ✗, hold, look, ~~cell~~ ✗, ~~face~~ ✗, ~~young~~ ✗ |
+| Hybrid + learned re-ranker, adaptive length | 0.50 | **woman** ✓, **talk** ✓, **sit** ✓, **phone** ✓ |
 
-## 7. Image 36678 (failure: lowest hybrid F1@10)
+## 7. Image 36678 (failure: lowest hybrid_learned_adaptive F1@10)
 
 ![36678](http://images.cocodataset.org/val2017/000000036678.jpg)
 
@@ -216,19 +246,24 @@ Selection is automatic and reproducible: a third random, a third the hybrid's lo
 
 **Florence-2 detailed caption:** The image shows the Palace of Westminster and the Houses of Parliament in London, UK. The palace is a large, ornate building with multiple levels and spires, and it is lit up with orange and yellow lights. The clock tower of Big Ben is visible in the background, with the British flag flying on top. The sky is cloudy and the water is calm, with a few boats visible on the right side of the image. The image appears to be taken at dusk or early morning.
 
+**Florence-2 short caption:** A view of a large building with a clock tower in the background.
+
 | Method | F1@10 | Keywords (ranked) |
 |---|---|---|
 | Captioner: BLIP + TF-IDF unigram (original code) | 0.00 | cloudy, ~~sky~~ ✗ |
 | Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.00 | cloudy, ~~sky~~ ✗ |
 | Captioner: BLIP + KeyBERT | 0.00 | cloudy, ~~sky~~ ✗ |
 | VLM only: Florence-2 (objects + detailed caption) | 0.00 | ~~boat~~ ✗, ~~buoy~~ ✗, clock, ~~flag~~ ✗, ~~image~~ ✗, palace, large, ~~ornate~~ ✗, ~~build~~ ✗, ~~multiple~~ ✗ |
-| CLIP zero-shot (1,000-word vocabulary) | 0.00 | background, ~~left~~ ✗, ~~home~~ ✗, ~~size~~ ✗, ~~center~~ ✗, ~~place~~ ✗, ~~ledge~~ ✗, ~~peel~~ ✗, ~~bridge~~ ✗, ~~bay~~ ✗ |
+| CLIP zero-shot (1,000-word vocabulary) | 0.00 | background, ~~left~~ ✗, ~~home~~ ✗, ~~size~~ ✗, ~~center~~ ✗, ~~place~~ ✗, ~~ledge~~ ✗, ~~peel~~ ✗, ~~bridge~~ ✗, view |
 | Ablation: hybrid without CLIP re-ranking | 0.00 | ~~boat~~ ✗, ~~sky~~ ✗, cloudy, clock, ~~flag~~ ✗, ~~image~~ ✗, ~~buoy~~ ✗, palace, large, ~~ornate~~ ✗ |
 | Ablation: captioner candidates + CLIP re-rank | 0.00 | cloudy, ~~sky~~ ✗ |
 | Ablation: VLM candidates + CLIP re-rank | 0.00 | clock, ~~flag~~ ✗, ~~boat~~ ✗, ~~british~~ ✗, ~~spire~~ ✗, background, large, tower, palace, ~~right~~ ✗ |
-| Hybrid (main): captioner ∪ VLM, CLIP re-ranked | 0.00 | clock, ~~flag~~ ✗, ~~boat~~ ✗, cloudy, ~~sky~~ ✗, ~~british~~ ✗, ~~spire~~ ✗, background, large, tower |
+| Ablation: hybrid with Florence short caption (no detailed) | 0.00 | clock, background, view, large, tower, ~~build~~ ✗, ~~flag~~ ✗, ~~boat~~ ✗, ~~buoy~~ ✗, cloudy |
+| Hybrid: captioner ∪ VLM, CLIP re-ranked | 0.00 | clock, ~~flag~~ ✗, ~~boat~~ ✗, cloudy, ~~sky~~ ✗, ~~british~~ ✗, ~~spire~~ ✗, background, large, tower |
+| Hybrid + learned re-ranker (top 10) | 0.00 | clock, background, large, view, tower, ~~build~~ ✗, ~~boat~~ ✗, ~~sky~~ ✗, ~~image~~ ✗, ~~flag~~ ✗ |
+| Hybrid + learned re-ranker, adaptive length | 0.00 | clock, background, large, view, tower |
 
-## 8. Image 129062 (failure: lowest hybrid F1@10)
+## 8. Image 129062 (failure: lowest hybrid_learned_adaptive F1@10)
 
 ![129062](http://images.cocodataset.org/val2017/000000129062.jpg)
 
@@ -248,19 +283,135 @@ Selection is automatic and reproducible: a third random, a third the hybrid's lo
 
 **Florence-2 detailed caption:** The image shows the exterior of a restaurant with a red awning. The restaurant is located on a street corner with a brick building on the right side and a tree on the left side. The building has a large window on the top and a sign that reads "Restaurant" above the entrance. There are several tables and benches outside the restaurant, and a blue and white umbrella is visible on the sidewalk in front of the building. A parking meter is visible in the foreground. The sky is overcast and the overall mood of the image is gloomy.
 
+**Florence-2 short caption:** A man walking past a restaurant with a blue umbrella.
+
 | Method | F1@10 | Keywords (ranked) |
 |---|---|---|
 | Captioner: BLIP + TF-IDF unigram (original code) | 0.00 | meter, parking, ~~road~~ ✗, ~~sit~~ ✗ |
 | Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.00 | ~~meter sitting~~ ✗, meter, parking meter, ~~sit road~~ ✗, parking, ~~road~~ ✗, ~~sit~~ ✗ |
 | Captioner: BLIP + KeyBERT | 0.00 | parking, meter, ~~road~~ ✗, ~~sit~~ ✗ |
 | VLM only: Florence-2 (objects + detailed caption) | 0.18 | ~~umbrella~~ ✗, ~~window~~ ✗, ~~image~~ ✗, ~~exterior~~ ✗, restaurant, ~~red~~ ✗, ~~awning~~ ✗, ~~locate~~ ✗, **street** ✓, ~~corner~~ ✗ |
-| CLIP zero-shot (1,000-word vocabulary) | 0.00 | restaurant, patio, ~~dining~~ ✗, ~~closed~~ ✗, bar, ~~overhead~~ ✗, outdoor, ~~grill~~ ✗, ~~cafe~~ ✗, ~~corner~~ ✗ |
+| CLIP zero-shot (1,000-word vocabulary) | 0.00 | restaurant, patio, ~~dining~~ ✗, ~~closed~~ ✗, bar, outdoor, ~~grill~~ ✗, ~~cafe~~ ✗, ~~corner~~ ✗, outside |
 | Ablation: hybrid without CLIP re-ranking | 0.00 | parking, ~~umbrella~~ ✗, meter, ~~window~~ ✗, ~~image~~ ✗, ~~exterior~~ ✗, restaurant, ~~sit~~ ✗, ~~red~~ ✗, ~~road~~ ✗ |
 | Ablation: captioner candidates + CLIP re-rank | 0.00 | parking, ~~sit~~ ✗, meter, ~~road~~ ✗ |
 | Ablation: VLM candidates + CLIP re-rank | 0.00 | ~~umbrella~~ ✗, ~~awning~~ ✗, ~~window~~ ✗, restaurant, ~~corner~~ ✗, ~~exterior~~ ✗, ~~entrance~~ ✗, ~~sidewalk~~ ✗, ~~visible~~ ✗, ~~foreground~~ ✗ |
-| Hybrid (main): captioner ∪ VLM, CLIP re-ranked | 0.00 | ~~umbrella~~ ✗, parking, ~~awning~~ ✗, ~~window~~ ✗, restaurant, meter, ~~corner~~ ✗, ~~exterior~~ ✗, ~~entrance~~ ✗, ~~sidewalk~~ ✗ |
+| Ablation: hybrid with Florence short caption (no detailed) | 0.00 | ~~umbrella~~ ✗, restaurant, ~~walk~~ ✗, parking, ~~window~~ ✗, ~~sit~~ ✗, ~~blue~~ ✗, meter, ~~man~~ ✗, ~~road~~ ✗ |
+| Hybrid: captioner ∪ VLM, CLIP re-ranked | 0.00 | ~~umbrella~~ ✗, parking, ~~awning~~ ✗, ~~window~~ ✗, restaurant, meter, ~~corner~~ ✗, ~~exterior~~ ✗, ~~entrance~~ ✗, ~~sidewalk~~ ✗ |
+| Hybrid + learned re-ranker (top 10) | 0.00 | restaurant, ~~umbrella~~ ✗, ~~walk~~ ✗, ~~sit~~ ✗, parking, ~~corner~~ ✗, ~~awning~~ ✗, ~~man~~ ✗, ~~window~~ ✗, ~~blue~~ ✗ |
+| Hybrid + learned re-ranker, adaptive length | 0.00 | restaurant, ~~umbrella~~ ✗, ~~walk~~ ✗ |
 
-## 9. Image 308793 (failure: lowest hybrid F1@10)
+## 9. Image 221872 (failure: lowest hybrid_learned_adaptive F1@10)
+
+![221872](http://images.cocodataset.org/val2017/000000221872.jpg)
+
+**Human captions:**
+
+- A tray with carrots, snap beans, mash potatoes and an egg.
+- A tray with carrots, peas, rice, and a hard boiled egg.
+- Various foods served in a tray with different compartments.
+- A serving of rice, carrots, green pod beans and an egg each in their own small plastic containers.
+- Four containers of cooked rice, carrots, beans and an egg
+
+**Ground truth (>= 2 captions):** bean, carrot, container, egg, rice, serve, tray
+
+**BLIP caption:** the tray is blue
+
+**Florence-2 objects:** bowl, carrot, egg, fork, green beans
+
+**Florence-2 detailed caption:** The image shows a bento box with three compartments. The first compartment on the left is pink and has a serving of white rice with a sprig of parsley on top. The second compartment in the middle is orange and has two carrots on it. The third compartment is blue and has green beans in it. There is also a hard boiled egg on the right side of the box. The box is placed on a black table with a fork and knife on the side.
+
+**Florence-2 short caption:** A bento box filled with different types of food.
+
+| Method | F1@10 | Keywords (ranked) |
+|---|---|---|
+| Captioner: BLIP + TF-IDF unigram (original code) | 0.12 | **tray** ✓, ~~blue~~ ✗ |
+| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.12 | **tray** ✓, ~~blue~~ ✗ |
+| Captioner: BLIP + KeyBERT | 0.12 | **tray** ✓, ~~blue~~ ✗ |
+| VLM only: Florence-2 (objects + detailed caption) | 0.35 | ~~bowl~~ ✗, **carrot** ✓, green bean, ~~fork~~ ✗, **egg** ✓, ~~image~~ ✗, compartment, ~~leave~~ ✗, ~~pink~~ ✗, **serve** ✓ |
+| CLIP zero-shot (1,000-word vocabulary) | 0.12 | ~~meal~~ ✗, ~~lunch~~ ✗, ~~spread~~ ✗, ~~picnic~~ ✗, food, ~~breakfast~~ ✗, ~~graze~~ ✗, **container** ✓, ~~dinner~~ ✗, ~~platter~~ ✗ |
+| Ablation: hybrid without CLIP re-ranking | 0.35 | ~~blue~~ ✗, **carrot** ✓, ~~fork~~ ✗, **egg** ✓, ~~bowl~~ ✗, ~~image~~ ✗, **tray** ✓, compartment, green bean, ~~leave~~ ✗ |
+| Ablation: captioner candidates + CLIP re-rank | 0.12 | **tray** ✓, ~~blue~~ ✗ |
+| Ablation: VLM candidates + CLIP re-rank | 0.35 | **carrot** ✓, **egg** ✓, ~~fork~~ ✗, compartment, green bean, **rice** ✓, ~~bowl~~ ✗, ~~image~~ ✗, ~~table~~ ✗, ~~right~~ ✗ |
+| Ablation: hybrid with Florence short caption (no detailed) | 0.35 | food, green bean, **carrot** ✓, ~~bowl~~ ✗, ~~box~~ ✗, **egg** ✓, **tray** ✓, ~~fill~~ ✗, ~~fork~~ ✗, different |
+| Hybrid: captioner ∪ VLM, CLIP re-ranked | 0.35 | **carrot** ✓, **egg** ✓, ~~fork~~ ✗, ~~blue~~ ✗, compartment, green bean, **rice** ✓, ~~bowl~~ ✗, ~~image~~ ✗, ~~table~~ ✗ |
+| Hybrid + learned re-ranker (top 10) | 0.24 | food, ~~box~~ ✗, **carrot** ✓, ~~fill~~ ✗, ~~image~~ ✗, ~~bowl~~ ✗, ~~table~~ ✗, green bean, ~~type~~ ✗, **egg** ✓ |
+| Hybrid + learned re-ranker, adaptive length | 0.00 | food |
+
+## 10. Image 230362 (failure: lowest hybrid_learned_adaptive F1@10)
+
+![230362](http://images.cocodataset.org/val2017/000000230362.jpg)
+
+**Human captions:**
+
+- Dark clouds moving in over a harbor full of moored sailboats.
+- Nice open stretches of land that is alive.
+- sailboats at a dock waiting for a storm to pass
+- A dark cloud looms behind boats docked in a harbor.
+- Several sailboats are docked at a lake under cloudy skies.
+
+**Ground truth (>= 2 captions):** cloud, dark, dock, harbor, sailboat
+
+**BLIP caption:** the water is calm
+
+**Florence-2 objects:** boat
+
+**Florence-2 detailed caption:** The image shows a marina with several sailboats docked in the water. The boats are of different sizes and colors, including white, blue, and yellow. The water is calm and reflects the colors of the sky. In the background, there are trees and buildings visible. The sky is cloudy and the sun is setting, casting a warm glow over the scene. The overall mood of the image is peaceful and serene.
+
+**Florence-2 short caption:** A bunch of boats that are sitting in the water.
+
+| Method | F1@10 | Keywords (ranked) |
+|---|---|---|
+| Captioner: BLIP + TF-IDF unigram (original code) | 0.00 | ~~calm~~ ✗, ~~water~~ ✗ |
+| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.00 | ~~calm~~ ✗, ~~water~~ ✗ |
+| Captioner: BLIP + KeyBERT | 0.00 | ~~water~~ ✗, ~~calm~~ ✗ |
+| VLM only: Florence-2 (objects + detailed caption) | 0.27 | boat, ~~image~~ ✗, ~~marina~~ ✗, **sailboat** ✓, **dock** ✓, ~~water~~ ✗, ~~different~~ ✗, ~~size~~ ✗, ~~color~~ ✗, ~~include~~ ✗ |
+| CLIP zero-shot (1,000-word vocabulary) | 0.27 | **harbor** ✓, ~~sail~~ ✗, **dock** ✓, ~~burn~~ ✗, ~~peel~~ ✗, ~~setting~~ ✗, ~~calm~~ ✗, nice, boat, ~~foreground~~ ✗ |
+| Ablation: hybrid without CLIP re-ranking | 0.27 | boat, ~~water~~ ✗, ~~calm~~ ✗, ~~image~~ ✗, ~~marina~~ ✗, **sailboat** ✓, **dock** ✓, ~~different~~ ✗, ~~size~~ ✗, ~~color~~ ✗ |
+| Ablation: captioner candidates + CLIP re-rank | 0.00 | ~~calm~~ ✗, ~~water~~ ✗ |
+| Ablation: VLM candidates + CLIP re-rank | 0.27 | boat, **sailboat** ✓, **dock** ✓, ~~marina~~ ✗, ~~calm~~ ✗, sky, ~~scene~~ ✗, ~~visible~~ ✗, ~~different~~ ✗, ~~peaceful~~ ✗ |
+| Ablation: hybrid with Florence short caption (no detailed) | 0.00 | boat, ~~water~~ ✗, ~~calm~~ ✗, ~~sit~~ ✗, ~~bunch~~ ✗ |
+| Hybrid: captioner ∪ VLM, CLIP re-ranked | 0.27 | ~~calm~~ ✗, boat, ~~water~~ ✗, **sailboat** ✓, **dock** ✓, ~~marina~~ ✗, sky, ~~scene~~ ✗, ~~visible~~ ✗, ~~different~~ ✗ |
+| Hybrid + learned re-ranker (top 10) | 0.27 | boat, ~~water~~ ✗, ~~calm~~ ✗, ~~sit~~ ✗, **sailboat** ✓, **dock** ✓, sky, ~~bunch~~ ✗, ~~image~~ ✗, ~~background~~ ✗ |
+| Hybrid + learned re-ranker, adaptive length | 0.00 | boat, ~~water~~ ✗ |
+
+## 11. Image 297427 (failure: lowest hybrid_learned_adaptive F1@10)
+
+![297427](http://images.cocodataset.org/val2017/000000297427.jpg)
+
+**Human captions:**
+
+- A man holding a cheeseburger made out of donuts.
+- A cheeseburger is topped with a glazed doughnut.
+- there is a burger that is topped with a donut
+- A hamburger stuffed with fillings but a glazed doughnut in place of the top bun.
+- A burger with a doughnut for the bun.
+
+**Ground truth (>= 2 captions):** bun, burger, cheeseburger, donut, doughnut, glaze
+
+**BLIP caption:** a person holding a dont with a dont
+
+**Florence-2 objects:** doughnut, lettuce, person, sandwich
+
+**Florence-2 detailed caption:** The image shows a person holding a large donut in their hand. The donut is golden brown and has a glazed glaze on top. It is placed in a white paper wrapper and is filled with lettuce, bacon, and cheese. The background is blurred, but it appears to be an outdoor setting with people walking around.
+
+**Florence-2 short caption:** A person holding a bagel with a hamburger and cheese on it.
+
+| Method | F1@10 | Keywords (ranked) |
+|---|---|---|
+| Captioner: BLIP + TF-IDF unigram (original code) | 0.00 | hold, ~~person~~ ✗ |
+| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.00 | ~~person hold~~ ✗, hold, ~~person~~ ✗ |
+| Captioner: BLIP + KeyBERT | 0.00 | hold, ~~person~~ ✗, ~~not~~ ✗ |
+| VLM only: Florence-2 (objects + detailed caption) | 0.25 | ~~sandwich~~ ✗, ~~person~~ ✗, **doughnut** ✓, ~~lettuce~~ ✗, ~~image~~ ✗, hold, ~~large~~ ✗, **donut** ✓, ~~hand~~ ✗, ~~golden~~ ✗ |
+| CLIP zero-shot (1,000-word vocabulary) | 0.25 | **doughnut** ✓, **donut** ✓, ~~food~~ ✗, ~~size~~ ✗, ~~healthy~~ ✗, ~~eating~~ ✗, ~~large~~ ✗, ~~lunch~~ ✗, ~~snack~~ ✗, ~~sized~~ ✗ |
+| Ablation: hybrid without CLIP re-ranking | 0.25 | ~~person~~ ✗, hold, ~~lettuce~~ ✗, ~~image~~ ✗, ~~sandwich~~ ✗, **doughnut** ✓, ~~large~~ ✗, **donut** ✓, ~~hand~~ ✗, ~~golden~~ ✗ |
+| Ablation: captioner candidates + CLIP re-rank | 0.00 | ~~not~~ ✗, hold, ~~person~~ ✗ |
+| Ablation: VLM candidates + CLIP re-rank | 0.37 | ~~lettuce~~ ✗, **doughnut** ✓, ~~person~~ ✗, **donut** ✓, ~~large~~ ✗, **glaze** ✓, ~~sandwich~~ ✗, ~~bacon~~ ✗, ~~wrapper~~ ✗, ~~brown~~ ✗ |
+| Ablation: hybrid with Florence short caption (no detailed) | 0.12 | ~~person~~ ✗, hold, hamburger, **doughnut** ✓, ~~sandwich~~ ✗, ~~bagel~~ ✗, ~~lettuce~~ ✗, ~~not~~ ✗, ~~cheese~~ ✗ |
+| Hybrid: captioner ∪ VLM, CLIP re-ranked | 0.37 | ~~person~~ ✗, ~~lettuce~~ ✗, hold, **doughnut** ✓, **donut** ✓, ~~large~~ ✗, **glaze** ✓, ~~sandwich~~ ✗, ~~bacon~~ ✗, ~~wrapper~~ ✗ |
+| Hybrid + learned re-ranker (top 10) | 0.25 | ~~person~~ ✗, hold, hamburger, **doughnut** ✓, ~~cheese~~ ✗, ~~large~~ ✗, ~~sandwich~~ ✗, **donut** ✓, ~~bagel~~ ✗, ~~image~~ ✗ |
+| Hybrid + learned re-ranker, adaptive length | 0.00 | ~~person~~ ✗, hold, hamburger |
+
+## 12. Image 308793 (failure: lowest hybrid_learned_adaptive F1@10)
 
 ![308793](http://images.cocodataset.org/val2017/000000308793.jpg)
 
@@ -280,213 +431,135 @@ Selection is automatic and reproducible: a third random, a third the hybrid's lo
 
 **Florence-2 detailed caption:** The image shows a person climbing up a rocky cliff. The person is wearing a red and orange backpack and is holding an orange snowboard. The sky is blue and there are a few clouds in the background. On the left side of the image, there is a person's hand holding a purple ice axe. The ice axe has a purple strap attached to it. The ground is covered in snow and there is some rocks and shrubs scattered around.
 
+**Florence-2 short caption:** A person climbing up a rock with a pair of ice axes.
+
 | Method | F1@10 | Keywords (ranked) |
 |---|---|---|
-| Captioner: BLIP + TF-IDF unigram (original code) | 0.00 | ~~pole~~ ✗, ski, pair |
-| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.00 | ~~ski pole~~ ✗, ~~pole~~ ✗, ski, pair |
+| Captioner: BLIP + TF-IDF unigram (original code) | 0.00 | ~~pole~~ ✗, pair, ski |
+| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.00 | ~~ski pole~~ ✗, ~~pole~~ ✗, pair, ski |
 | Captioner: BLIP + KeyBERT | 0.00 | ski, ~~pole~~ ✗, pair |
 | VLM only: Florence-2 (objects + detailed caption) | 0.00 | person, ski, ~~footwear~~ ✗, ~~image~~ ✗, ~~climb~~ ✗, ~~rocky~~ ✗, ~~cliff~~ ✗, ~~wear~~ ✗, ~~red~~ ✗, ~~orange~~ ✗ |
-| CLIP zero-shot (1,000-word vocabulary) | 0.13 | ~~climb~~ ✗, skiing, **skier** ✓, ~~boarding~~ ✗, ~~backpack~~ ✗, ~~snowboarder~~ ✗, ~~slide~~ ✗, ~~trail~~ ✗, ~~guide~~ ✗, ~~obstacle~~ ✗ |
+| CLIP zero-shot (1,000-word vocabulary) | 0.13 | ~~steep~~ ✗, ~~climb~~ ✗, skiing, **skier** ✓, ~~boarding~~ ✗, ~~backpack~~ ✗, ~~snowboarder~~ ✗, ~~slide~~ ✗, ~~trail~~ ✗, ~~guide~~ ✗ |
 | Ablation: hybrid without CLIP re-ranking | 0.00 | person, ski, ~~image~~ ✗, pair, ~~climb~~ ✗, ~~footwear~~ ✗, ~~pole~~ ✗, ~~rocky~~ ✗, ~~cliff~~ ✗, ~~wear~~ ✗ |
 | Ablation: captioner candidates + CLIP re-rank | 0.00 | ski, pair, ~~pole~~ ✗ |
 | Ablation: VLM candidates + CLIP re-rank | 0.00 | ~~climb~~ ✗, person, ~~backpack~~ ✗, ~~ground~~ ✗, ~~snowboard~~ ✗, ski, ~~cliff~~ ✗, ~~rock~~ ✗, ~~attach~~ ✗, ~~wear~~ ✗ |
-| Hybrid (main): captioner ∪ VLM, CLIP re-ranked | 0.00 | ski, ~~climb~~ ✗, person, ~~backpack~~ ✗, ~~ground~~ ✗, ~~snowboard~~ ✗, ~~cliff~~ ✗, ~~rock~~ ✗, ~~attach~~ ✗, ~~wear~~ ✗ |
+| Ablation: hybrid with Florence short caption (no detailed) | 0.00 | ski, pair, person, ~~climb~~ ✗, ~~rock~~ ✗, ~~ice~~ ✗, ~~footwear~~ ✗, ~~pole~~ ✗, ~~axis~~ ✗ |
+| Hybrid: captioner ∪ VLM, CLIP re-ranked | 0.00 | ski, ~~climb~~ ✗, person, ~~backpack~~ ✗, ~~ground~~ ✗, ~~snowboard~~ ✗, ~~cliff~~ ✗, ~~rock~~ ✗, ~~attach~~ ✗, ~~wear~~ ✗ |
+| Hybrid + learned re-ranker (top 10) | 0.00 | person, ~~climb~~ ✗, ski, pair, ~~rock~~ ✗, ~~ice~~ ✗, ~~ground~~ ✗, ~~wear~~ ✗, ~~pole~~ ✗, ~~hold~~ ✗ |
+| Hybrid + learned re-ranker, adaptive length | 0.00 | person, ~~climb~~ ✗, ski, pair, ~~rock~~ ✗ |
 
-## 10. Image 475572 (failure: lowest hybrid F1@10)
+## 13. Image 356428 (failure: lowest hybrid_learned_adaptive F1@10)
 
-![475572](http://images.cocodataset.org/val2017/000000475572.jpg)
-
-**Human captions:**
-
-- There are is a picture of a couple, a beany baby bear, and pot of grass on a mantle.
-- A Beanie Baby beside a vintage photo of a man and a woman.
-- Old fashioned black and white photo in gilded frame next to a teddy bear.
-- a teddy bear, a potted plant and a portrait
-- A cute little teddy bear on a mantle near a vintage photo.
-
-**Ground truth (>= 2 captions):** mantle, photo, vintage
-
-**BLIP caption:** a teddy bear sitting on a shelf next to a picture frame
-
-**Florence-2 objects:** houseplant, person, teddy bear, vase
-
-**Florence-2 detailed caption:** The image shows a black dresser with a potted plant on the left side and a framed picture on the right side. In the center of the dresser, there is a white teddy bear wearing a party hat with a red and blue ribbon tied around its neck. The bear has a small green tag attached to its chest with the word "JUNE" written on it. Next to the bear, there are two black and white photographs of three people. The background of the image is a beige wall.
-
-| Method | F1@10 | Keywords (ranked) |
-|---|---|---|
-| Captioner: BLIP + TF-IDF unigram (original code) | 0.00 | frame, ~~shelf~~ ✗, teddy, bear, picture, ~~sit~~ ✗ |
-| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.00 | ~~picture frame~~ ✗, ~~sit shelf~~ ✗, frame, ~~bear sit~~ ✗, ~~shelf~~ ✗, teddy bear, teddy, bear, picture, ~~sit~~ ✗ |
-| Captioner: BLIP + KeyBERT | 0.00 | bear, teddy, ~~shelf~~ ✗, ~~sit~~ ✗, frame, picture |
-| VLM only: Florence-2 (objects + detailed caption) | 0.00 | ~~houseplant~~ ✗, teddy bear, ~~person~~ ✗, ~~vase~~ ✗, ~~image~~ ✗, black, ~~dresser~~ ✗, pot, plant, ~~leave~~ ✗ |
-| CLIP zero-shot (1,000-word vocabulary) | 0.00 | ~~decoration~~ ✗, ~~decorate~~ ✗, ~~decorative~~ ✗, couple, ~~pair~~ ✗, ~~doll~~ ✗, ~~attach~~ ✗, ~~display~~ ✗, ~~dresser~~ ✗, ~~antique~~ ✗ |
-| Ablation: hybrid without CLIP re-ranking | 0.00 | picture, frame, bear, ~~houseplant~~ ✗, ~~image~~ ✗, ~~sit~~ ✗, black, ~~shelf~~ ✗, teddy bear, ~~dresser~~ ✗ |
-| Ablation: captioner candidates + CLIP re-rank | 0.00 | teddy, frame, ~~shelf~~ ✗, ~~sit~~ ✗, picture, bear |
-| Ablation: VLM candidates + CLIP re-rank | 0.00 | ~~attach~~ ✗, ~~dresser~~ ✗, frame, teddy bear, ~~photograph~~ ✗, ~~background~~ ✗, ~~houseplant~~ ✗, ~~image~~ ✗, ~~vase~~ ✗, ~~party~~ ✗ |
-| Hybrid (main): captioner ∪ VLM, CLIP re-ranked | 0.00 | frame, picture, bear, ~~attach~~ ✗, ~~dresser~~ ✗, teddy, teddy bear, ~~photograph~~ ✗, ~~background~~ ✗, ~~shelf~~ ✗ |
-
-## 11. Image 516871 (failure: lowest hybrid F1@10)
-
-![516871](http://images.cocodataset.org/val2017/000000516871.jpg)
+![356428](http://images.cocodataset.org/val2017/000000356428.jpg)
 
 **Human captions:**
 
-- Several fruits and veggies are ready to be eaten.
-- A table with two black trays of food that include raspberries and broccoli.
-- A bento box filled with sushi and vegetables.
-- Broccoli, green beans and various other foods in a tray.
-- Dishes filled with sushi, fruit, and vegetables on a table.
+- A couple of people walking through a market filled with food.
+- An open street market selling fruits and goods.
+- A vendor standing behind a stall of various foods.
+- People walking in front of an outdoor fruit market.
+- The people are walking down the aisles at the super market.
 
-**Ground truth (>= 2 captions):** broccoli, fill, food, fruit, sushi, table, tray, vegetable
+**Ground truth (>= 2 captions):** food, fruit, market, people, walk
 
-**BLIP caption:** a black container with food in it
+**BLIP caption:** a bunch of bananas
 
-**Florence-2 objects:** broccoli, green beans, tablecloth, tomato
+**Florence-2 objects:** banana, footwear, man
 
-**Florence-2 detailed caption:** The image shows a black bento box with a variety of food items inside. The box is placed on a blue and white checkered tablecloth. On the left side of the box, there is a small figurine of a person holding a plate of food. Next to the figurine, there are two small cupcakes with blackberries on top. The cupcakes are decorated with red and yellow frosting and have a cartoon character on them. 
+**Florence-2 detailed caption:** The image shows a man standing in front of a display of bananas at a market. The display is made of glass and has a price tag attached to it. The bananas are arranged in rows and are of different sizes and colors. The man is wearing a blue t-shirt and a baseball cap. He is looking at the bananas with a smile on his face. In the background, there are other vendors and people walking around. The market appears to be bustling with activity.
 
-The main focus of the image is a large portion of the bento, which is filled with green beans, cherry tomatoes, and pieces of meat. The meat
+**Florence-2 short caption:** A man standing in front of a display case filled with bananas.
 
 | Method | F1@10 | Keywords (ranked) |
 |---|---|---|
-| Captioner: BLIP + TF-IDF unigram (original code) | 0.11 | ~~container~~ ✗, **food** ✓, black |
-| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.11 | ~~container food~~ ✗, ~~container~~ ✗, **food** ✓, black |
-| Captioner: BLIP + KeyBERT | 0.11 | ~~container~~ ✗, **food** ✓, black |
-| VLM only: Florence-2 (objects + detailed caption) | 0.22 | ~~tablecloth~~ ✗, **broccoli** ✓, green bean, ~~tomato~~ ✗, ~~image~~ ✗, black, ~~variety~~ ✗, **food** ✓, ~~item~~ ✗, box |
-| CLIP zero-shot (1,000-word vocabulary) | 0.11 | ~~meal~~ ✗, ~~lunch~~ ✗, **food** ✓, ~~assortment~~ ✗, ~~picnic~~ ✗, ~~dinner~~ ✗, ~~garnish~~ ✗, ~~platter~~ ✗, ~~spread~~ ✗, ~~dining~~ ✗ |
-| Ablation: hybrid without CLIP re-ranking | 0.22 | black, ~~tablecloth~~ ✗, **food** ✓, ~~tomato~~ ✗, ~~image~~ ✗, **broccoli** ✓, ~~container~~ ✗, green bean, ~~variety~~ ✗, ~~item~~ ✗ |
-| Ablation: captioner candidates + CLIP re-rank | 0.11 | **food** ✓, ~~container~~ ✗, black |
-| Ablation: VLM candidates + CLIP re-rank | 0.11 | ~~portion~~ ✗, ~~tablecloth~~ ✗, **food** ✓, ~~tomato~~ ✗, ~~plate~~ ✗, box, ~~variety~~ ✗, ~~decorate~~ ✗, ~~item~~ ✗, ~~piece~~ ✗ |
-| Hybrid (main): captioner ∪ VLM, CLIP re-ranked | 0.11 | **food** ✓, ~~portion~~ ✗, ~~tablecloth~~ ✗, black, ~~tomato~~ ✗, ~~container~~ ✗, ~~plate~~ ✗, box, ~~variety~~ ✗, ~~decorate~~ ✗ |
+| Captioner: BLIP + TF-IDF unigram (original code) | 0.00 | ~~banana~~ ✗, ~~bunch~~ ✗ |
+| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.00 | ~~bunch banana~~ ✗, ~~banana~~ ✗, ~~bunch~~ ✗ |
+| Captioner: BLIP + KeyBERT | 0.00 | ~~banana~~ ✗, ~~bunch~~ ✗ |
+| VLM only: Florence-2 (objects + detailed caption) | 0.13 | ~~man~~ ✗, ~~banana~~ ✗, ~~footwear~~ ✗, ~~image~~ ✗, stand, ~~display~~ ✗, **market** ✓, ~~glass~~ ✗, ~~price~~ ✗, ~~tag~~ ✗ |
+| CLIP zero-shot (1,000-word vocabulary) | 0.27 | stall, vendor, ~~bakery~~ ✗, ~~pastry~~ ✗, **market** ✓, ~~snack~~ ✗, **food** ✓, ~~pile~~ ✗, ~~display~~ ✗, ~~sale~~ ✗ |
+| Ablation: hybrid without CLIP re-ranking | 0.13 | ~~banana~~ ✗, ~~man~~ ✗, ~~bunch~~ ✗, ~~image~~ ✗, ~~footwear~~ ✗, stand, ~~display~~ ✗, **market** ✓, ~~glass~~ ✗, ~~price~~ ✗ |
+| Ablation: captioner candidates + CLIP re-rank | 0.00 | ~~banana~~ ✗, ~~bunch~~ ✗ |
+| Ablation: VLM candidates + CLIP re-rank | 0.13 | ~~banana~~ ✗, vendor, ~~man~~ ✗, **market** ✓, ~~display~~ ✗, stand, ~~attach~~ ✗, ~~arrange~~ ✗, ~~activity~~ ✗, ~~appear~~ ✗ |
+| Ablation: hybrid with Florence short caption (no detailed) | 0.00 | ~~banana~~ ✗, ~~man~~ ✗, ~~display~~ ✗, stand, ~~footwear~~ ✗, ~~bunch~~ ✗, fill, ~~case~~ ✗ |
+| Hybrid: captioner ∪ VLM, CLIP re-ranked | 0.13 | ~~banana~~ ✗, vendor, ~~man~~ ✗, **market** ✓, ~~display~~ ✗, stand, ~~attach~~ ✗, ~~arrange~~ ✗, ~~activity~~ ✗, ~~appear~~ ✗ |
+| Hybrid + learned re-ranker (top 10) | 0.13 | ~~banana~~ ✗, stand, ~~man~~ ✗, ~~display~~ ✗, fill, **market** ✓, vendor, ~~image~~ ✗, ~~bunch~~ ✗, ~~attach~~ ✗ |
+| Hybrid + learned re-ranker, adaptive length | 0.00 | ~~banana~~ ✗, stand, ~~man~~ ✗, ~~display~~ ✗ |
 
-## 12. Image 44195 (failure: lowest hybrid F1@10)
+## 14. Image 49060 (hallucination: highest hybrid_learned_adaptive hallucination rate)
 
-![44195](http://images.cocodataset.org/val2017/000000044195.jpg)
+![49060](http://images.cocodataset.org/val2017/000000049060.jpg)
 
 **Human captions:**
 
-- A woman with a snowboard with a man standing next to her on a ski slope.
-- Two people standing atop a snowy hill with snow boards in hand ready to head down the slope
-- Two people are standing in the snow with a snow board.
-- a person holding skis on a snowy surface
-- A couple of people standing on top of  a snow covered slope.
+- A train sitting next to a loading platform with people standing on it.
+- A train that has people standing outside of it.
+- a old train that is on a track with people next to it
+- Some people are standing next to an old steam locomotive.
+- Four people standing outside of a steam train.
 
-**Ground truth (>= 2 captions):** board, people, ski, slope, snow, snowy, stand
+**Ground truth (>= 2 captions):** old, people, stand, steam, train
 
-**BLIP caption:** two snowboarders in the snow
+**BLIP caption:** a black and white photo of an old train
 
-**Florence-2 objects:** goggles, person, ski boot, snowboard, tag
+**Florence-2 objects:** train
 
-**Florence-2 detailed caption:** The image shows two snowboarders standing on top of a snow-covered mountain. The person on the left is wearing a red jacket, black pants, and a green helmet with goggles. He is holding a black snowboard in his left hand and is looking up at the sky with a smile on his face. The other person is standing next to him, also holding a snowboard. The sky is blue and the sun is shining brightly in the top right corner of the image. In the background, there are mountains covered in snow and a rocky cliff on the right side.
+**Florence-2 detailed caption:** The image is a black and white photograph of a steam locomotive at a train station. The locomotive is numbered 63771 and is pulling a passenger train. The train is on the tracks and there are several people standing on the platform, waiting to board the train. In the background, there are buildings and trees, indicating that the station is located in a rural area. The sky is overcast and the overall mood of the image is somber.
+
+**Florence-2 short caption:** A black and white photo of a train pulling into a station.
 
 | Method | F1@10 | Keywords (ranked) |
 |---|---|---|
-| Captioner: BLIP + TF-IDF unigram (original code) | 0.12 | ~~snowboarder~~ ✗, **snow** ✓ |
-| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.12 | ~~snowboarder~~ ✗, **snow** ✓ |
-| Captioner: BLIP + KeyBERT | 0.12 | ~~snowboarder~~ ✗, **snow** ✓ |
-| VLM only: Florence-2 (objects + detailed caption) | 0.24 | person, snowboard, ~~ski boot~~ ✗, ~~goggle~~ ✗, ~~tag~~ ✗, ~~image~~ ✗, ~~snowboarder~~ ✗, **stand** ✓, **snow** ✓, cover |
-| CLIP zero-shot (1,000-word vocabulary) | 0.12 | **skiing** ✓, snowboard, ~~skier~~ ✗, ~~snowboarder~~ ✗, ~~boarding~~ ✗, ~~guide~~ ✗, ~~climb~~ ✗, ~~video~~ ✗, ski, ~~prepare~~ ✗ |
-| Ablation: hybrid without CLIP re-ranking | 0.24 | person, ~~snowboarder~~ ✗, **snow** ✓, snowboard, ~~goggle~~ ✗, ~~image~~ ✗, ~~ski boot~~ ✗, **stand** ✓, cover, ~~tag~~ ✗ |
-| Ablation: captioner candidates + CLIP re-rank | 0.12 | ~~snowboarder~~ ✗, **snow** ✓ |
-| Ablation: VLM candidates + CLIP re-rank | 0.00 | snowboard, ~~goggle~~ ✗, person, ~~snowboarder~~ ✗, ~~ski boot~~ ✗, ~~background~~ ✗, ~~mountain~~ ✗, cover, ~~helmet~~ ✗, ~~jacket~~ ✗ |
-| Hybrid (main): captioner ∪ VLM, CLIP re-ranked | 0.12 | snowboard, ~~snowboarder~~ ✗, ~~goggle~~ ✗, **snow** ✓, person, ~~ski boot~~ ✗, ~~background~~ ✗, ~~mountain~~ ✗, cover, ~~helmet~~ ✗ |
+| Captioner: BLIP + TF-IDF unigram (original code) | 0.27 | **train** ✓, ~~photo~~ ✗, **old** ✓, ~~black~~ ✗, ~~white~~ ✗ |
+| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.34 | ~~photo old~~ ✗, **old train** ✓, ~~white photo~~ ✗, ~~black white~~ ✗, **train** ✓, ~~photo~~ ✗, **old** ✓, ~~black~~ ✗, ~~white~~ ✗ |
+| Captioner: BLIP + KeyBERT | 0.27 | **train** ✓, ~~photo~~ ✗, ~~black~~ ✗, **old** ✓, ~~white~~ ✗ |
+| VLM only: Florence-2 (objects + detailed caption) | 0.27 | **train** ✓, ~~image~~ ✗, ~~black~~ ✗, ~~white~~ ✗, ~~photograph~~ ✗, **steam** ✓, locomotive, ~~station~~ ✗, ~~number~~ ✗, ~~pull~~ ✗ |
+| CLIP zero-shot (1,000-word vocabulary) | 0.27 | ~~railway~~ ✗, ~~engine~~ ✗, **train** ✓, ~~railroad~~ ✗, ~~carriage~~ ✗, track, ~~transit~~ ✗, ~~freight~~ ✗, **old** ✓, ~~rail~~ ✗ |
+| Ablation: hybrid without CLIP re-ranking | 0.40 | **train** ✓, ~~black~~ ✗, ~~white~~ ✗, ~~image~~ ✗, ~~photo~~ ✗, **old** ✓, ~~photograph~~ ✗, **steam** ✓, locomotive, ~~station~~ ✗ |
+| Ablation: captioner candidates + CLIP re-rank | 0.27 | **train** ✓, **old** ✓, ~~black~~ ✗, ~~white~~ ✗, ~~photo~~ ✗ |
+| Ablation: VLM candidates + CLIP re-rank | 0.27 | **train** ✓, locomotive, **steam** ✓, track, platform, ~~station~~ ✗, ~~pull~~ ✗, ~~build~~ ✗, ~~background~~ ✗, ~~number~~ ✗ |
+| Ablation: hybrid with Florence short caption (no detailed) | 0.27 | **train** ✓, ~~black~~ ✗, ~~white~~ ✗, ~~photo~~ ✗, **old** ✓, ~~station~~ ✗, ~~pull~~ ✗ |
+| Hybrid: captioner ∪ VLM, CLIP re-ranked | 0.40 | **train** ✓, locomotive, ~~black~~ ✗, ~~white~~ ✗, **steam** ✓, track, **old** ✓, platform, ~~station~~ ✗, ~~pull~~ ✗ |
+| Hybrid + learned re-ranker (top 10) | 0.53 | **train** ✓, ~~white~~ ✗, ~~black~~ ✗, ~~station~~ ✗, ~~pull~~ ✗, ~~photo~~ ✗, track, **old** ✓, **steam** ✓, **stand** ✓ |
+| Hybrid + learned re-ranker, adaptive length | 0.13 | **train** ✓, ~~white~~ ✗, ~~black~~ ✗, ~~station~~ ✗, ~~pull~~ ✗, ~~photo~~ ✗ |
 
-## 13. Image 11051 (failure: lowest hybrid F1@10)
+## 15. Image 154431 (hallucination: highest hybrid_learned_adaptive hallucination rate)
 
-![11051](http://images.cocodataset.org/val2017/000000011051.jpg)
+![154431](http://images.cocodataset.org/val2017/000000154431.jpg)
 
 **Human captions:**
 
-- Girl looks back as she fixes flower on boy's suit
-- A girl puts a flower on the lapel of a boys coat.
-- A young girl wearing a formal dress, and young man in a tie.
-- A woman pinning a flower onto a man's blazer.
-- A girl pins a bouttoniere on the lapel of her date.
+- A view of a TV and a statue laying on the ground, next to a window.
+- a statue of a bodt stting on a cart with wheels
+- There is a statue of a body in the room.
+- A black sculpture of a torso is on the floor next to a TV.
+- A living room with TV and entertainment center beside a sculpture of a torso.
 
-**Ground truth (>= 2 captions):** boy, flower, girl, lapel, man, pin
+**Ground truth (>= 2 captions):** room, sculpture, statue, torso, tv
 
-**BLIP caption:** a woman in a black dress and a man in a black suit
+**BLIP caption:** a television sitting on top of a wooden stand
 
-**Florence-2 objects:** fancy dress, human face, man, tie, woman
+**Florence-2 objects:** book, statue (sculpture), television
 
-**Florence-2 detailed caption:** The image shows a young man and a young woman standing in a room with a white wall in the background. The man is wearing a black tuxedo with a beige tie and has long dark hair. He is smiling and looking at the woman with a slight smile on his face. The woman is also smiling and holding a small white rose in her hand. She is also wearing a strapless black dress with a pink sash around her waist. Both of them appear to be happy and enjoying each other's company.
+**Florence-2 detailed caption:** The image shows a modern living room with a large flat-screen TV mounted on a wooden entertainment center. The entertainment center has multiple shelves and drawers for storage. On the left side of the entertainment center, there are several decorative items such as a vase, a lamp, and a figurine. In the center of the room, there is a black sculpture of a mannequin on a small wooden cart. The floor is made of light-colored tiles, and the walls are painted in a light beige color. Through the large window on the right side, we can see a garden with trees and plants.
 
-| Method | F1@10 | Keywords (ranked) |
-|---|---|---|
-| Captioner: BLIP + TF-IDF unigram (original code) | 0.12 | dress, ~~black~~ ✗, suit, woman, **man** ✓ |
-| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.12 | ~~black suit~~ ✗, dress man, ~~black dress~~ ✗, ~~woman black~~ ✗, ~~man black~~ ✗, dress, ~~black~~ ✗, suit, woman, **man** ✓ |
-| Captioner: BLIP + KeyBERT | 0.12 | dress, woman, suit, ~~black~~ ✗, **man** ✓ |
-| VLM only: Florence-2 (objects + detailed caption) | 0.12 | **man** ✓, woman, ~~fancy dress~~ ✗, ~~human face~~ ✗, tie, ~~image~~ ✗, young, ~~stand~~ ✗, ~~room~~ ✗, ~~white~~ ✗ |
-| CLIP zero-shot (1,000-word vocabulary) | 0.00 | ~~wedding~~ ✗, formal, ~~married~~ ✗, ~~couple~~ ✗, ~~laugh~~ ✗, ~~pair~~ ✗, ~~groom~~ ✗, ~~fun~~ ✗, ~~party~~ ✗, ~~bite~~ ✗ |
-| Ablation: hybrid without CLIP re-ranking | 0.12 | **man** ✓, woman, ~~black~~ ✗, dress, tie, ~~image~~ ✗, young, ~~fancy dress~~ ✗, ~~human face~~ ✗, ~~stand~~ ✗ |
-| Ablation: captioner candidates + CLIP re-rank | 0.12 | dress, suit, **man** ✓, woman, ~~black~~ ✗ |
-| Ablation: VLM candidates + CLIP re-rank | 0.12 | tie, **man** ✓, woman, ~~strapless~~ ✗, ~~enjoy~~ ✗, dress, ~~smile~~ ✗, ~~happy~~ ✗, ~~background~~ ✗, ~~fancy dress~~ ✗ |
-| Hybrid (main): captioner ∪ VLM, CLIP re-ranked | 0.12 | **man** ✓, woman, dress, tie, ~~black~~ ✗, ~~strapless~~ ✗, ~~enjoy~~ ✗, ~~smile~~ ✗, ~~happy~~ ✗, ~~background~~ ✗ |
-
-## 14. Image 14888 (hallucination: highest hybrid hallucination rate)
-
-![14888](http://images.cocodataset.org/val2017/000000014888.jpg)
-
-**Human captions:**
-
-- A cow getting relief as it is being milked.
-- A cow is being milked by a machine.
-- A dairy cow suffering in confinement hooked up to a milking machine.
-- A dairy cow is being milked by machine..
-- Small cow sitting on a milking machine in a dirty area.
-
-**Ground truth (>= 2 captions):** cow, dairy, machine, milk
-
-**BLIP caption:** a black and white cow
-
-**Florence-2 objects:** cattle
-
-**Florence-2 detailed caption:** The image shows a black and white cow standing in a barn. The cow is drinking from a red and white bottle with a yellow label on it. The bottle appears to be made of plastic and has a cylindrical shape with a pointed end. The background is a gray wall and there is a black plastic bag on the ground next to the cow.
+**Florence-2 short caption:** A flat screen television sitting on top of a wooden entertainment center.
 
 | Method | F1@10 | Keywords (ranked) |
 |---|---|---|
-| Captioner: BLIP + TF-IDF unigram (original code) | 0.14 | **cow** ✓, ~~black~~ ✗, ~~white~~ ✗ |
-| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.14 | ~~white cow~~ ✗, **cow** ✓, ~~black white~~ ✗, ~~black~~ ✗, ~~white~~ ✗ |
-| Captioner: BLIP + KeyBERT | 0.14 | **cow** ✓, ~~black~~ ✗, ~~white~~ ✗ |
-| VLM only: Florence-2 (objects + detailed caption) | 0.14 | ~~cattle~~ ✗, ~~image~~ ✗, ~~black~~ ✗, ~~white~~ ✗, **cow** ✓, ~~stand~~ ✗, ~~barn~~ ✗, ~~drink~~ ✗, ~~red~~ ✗, ~~bottle~~ ✗ |
-| CLIP zero-shot (1,000-word vocabulary) | 0.29 | **milk** ✓, **cow** ✓, ~~boot~~ ✗, ~~cattle~~ ✗, ~~grazing~~ ✗, ~~bull~~ ✗, ~~stall~~ ✗, ~~horn~~ ✗, ~~spectator~~ ✗, ~~drinking~~ ✗ |
-| Ablation: hybrid without CLIP re-ranking | 0.14 | ~~black~~ ✗, ~~white~~ ✗, **cow** ✓, ~~cattle~~ ✗, ~~image~~ ✗, ~~stand~~ ✗, ~~barn~~ ✗, ~~drink~~ ✗, ~~red~~ ✗, ~~bottle~~ ✗ |
-| Ablation: captioner candidates + CLIP re-rank | 0.14 | **cow** ✓, ~~black~~ ✗, ~~white~~ ✗ |
-| Ablation: VLM candidates + CLIP re-rank | 0.14 | **cow** ✓, ~~cattle~~ ✗, ~~drink~~ ✗, ~~red~~ ✗, ~~barn~~ ✗, ~~cylindrical~~ ✗, ~~black~~ ✗, ~~white~~ ✗, ~~bottle~~ ✗, ~~gray~~ ✗ |
-| Hybrid (main): captioner ∪ VLM, CLIP re-ranked | 0.14 | **cow** ✓, ~~black~~ ✗, ~~white~~ ✗, ~~cattle~~ ✗, ~~drink~~ ✗, ~~red~~ ✗, ~~barn~~ ✗, ~~cylindrical~~ ✗, ~~bottle~~ ✗, ~~gray~~ ✗ |
+| Captioner: BLIP + TF-IDF unigram (original code) | 0.00 | ~~television~~ ✗, ~~stand~~ ✗, ~~wooden~~ ✗, ~~sit~~ ✗ |
+| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.00 | ~~television sitting~~ ✗, ~~sit wooden~~ ✗, ~~television~~ ✗, ~~stand~~ ✗, ~~wooden~~ ✗, ~~sit~~ ✗ |
+| Captioner: BLIP + KeyBERT | 0.00 | ~~television~~ ✗, ~~stand~~ ✗, ~~sit~~ ✗, ~~wooden~~ ✗ |
+| VLM only: Florence-2 (objects + detailed caption) | 0.30 | ~~television~~ ✗, **statue sculpture** ✓, ~~book~~ ✗, ~~image~~ ✗, ~~modern~~ ✗, ~~live~~ ✗, **room** ✓, ~~large~~ ✗, ~~flat~~ ✗, ~~screen~~ ✗ |
+| CLIP zero-shot (1,000-word vocabulary) | 0.13 | **tv** ✓, ~~television~~ ✗, ~~video~~ ✗, ~~furniture~~ ✗, ~~apartment~~ ✗, ~~object~~ ✗, ~~monitor~~ ✗, ~~remote~~ ✗, ~~lounge~~ ✗, ~~wii~~ ✗ |
+| Ablation: hybrid without CLIP re-ranking | 0.30 | ~~television~~ ✗, ~~wooden~~ ✗, ~~image~~ ✗, ~~modern~~ ✗, ~~sit~~ ✗, **statue sculpture** ✓, ~~book~~ ✗, ~~live~~ ✗, **room** ✓, ~~stand~~ ✗ |
+| Ablation: captioner candidates + CLIP re-rank | 0.00 | ~~television~~ ✗, ~~stand~~ ✗, ~~wooden~~ ✗, ~~sit~~ ✗ |
+| Ablation: VLM candidates + CLIP re-rank | 0.40 | **tv** ✓, ~~television~~ ✗, ~~screen~~ ✗, ~~vase~~ ✗, ~~item~~ ✗, ~~figurine~~ ✗, **room** ✓, ~~decorative~~ ✗, **sculpture** ✓, ~~mannequin~~ ✗ |
+| Ablation: hybrid with Florence short caption (no detailed) | 0.16 | ~~television~~ ✗, ~~wooden~~ ✗, ~~sit~~ ✗, ~~screen~~ ✗, ~~stand~~ ✗, entertainment, **statue sculpture** ✓, center, ~~flat~~ ✗, ~~book~~ ✗ |
+| Hybrid: captioner ∪ VLM, CLIP re-ranked | 0.40 | ~~television~~ ✗, ~~wooden~~ ✗, **tv** ✓, ~~screen~~ ✗, ~~vase~~ ✗, ~~item~~ ✗, ~~figurine~~ ✗, **room** ✓, ~~decorative~~ ✗, **sculpture** ✓ |
+| Hybrid + learned re-ranker (top 10) | 0.27 | ~~television~~ ✗, ~~sit~~ ✗, ~~wooden~~ ✗, ~~screen~~ ✗, ~~stand~~ ✗, **tv** ✓, **room** ✓, entertainment, ~~image~~ ✗, center |
+| Hybrid + learned re-ranker, adaptive length | 0.13 | ~~television~~ ✗, ~~sit~~ ✗, ~~wooden~~ ✗, ~~screen~~ ✗, ~~stand~~ ✗, **tv** ✓ |
 
-## 15. Image 78032 (hallucination: highest hybrid hallucination rate)
-
-![78032](http://images.cocodataset.org/val2017/000000078032.jpg)
-
-**Human captions:**
-
-- Benches on a paved deck overlooking a waterway
-- A picture of some type of park with benches and no people around.
-- There are two metal benches on the patio.
-- a couple of park benches on some concrete
-- Two bench's sitting on the ground near a fence.
-
-**Ground truth (>= 2 captions):** bench, park
-
-**BLIP caption:** the bench is empty
-
-**Florence-2 objects:** bench, building
-
-**Florence-2 detailed caption:** The image shows a circular gazebo with a metal railing on the right side and two green benches on the left side. The bench on the bottom is empty and appears to be made of metal. In the background, there is a river with rocks and trees on both sides. The sky is blue with some clouds and there are a few buildings visible in the distance. The overall atmosphere of the image is peaceful and serene.
-
-| Method | F1@10 | Keywords (ranked) |
-|---|---|---|
-| Captioner: BLIP + TF-IDF unigram (original code) | 0.17 | **bench** ✓ |
-| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.17 | **bench** ✓ |
-| Captioner: BLIP + KeyBERT | 0.17 | **bench** ✓ |
-| VLM only: Florence-2 (objects + detailed caption) | 0.17 | **bench** ✓, ~~build~~ ✗, ~~image~~ ✗, ~~circular~~ ✗, ~~gazebo~~ ✗, metal, ~~rail~~ ✗, ~~right~~ ✗, ~~green~~ ✗, ~~leave~~ ✗ |
-| CLIP zero-shot (1,000-word vocabulary) | 0.00 | patio, overlook, ~~outdoor~~ ✗, ~~pool~~ ✗, ~~setting~~ ✗, ~~enclosure~~ ✗, ~~slide~~ ✗, ~~seating~~ ✗, deck, ~~backyard~~ ✗ |
-| Ablation: hybrid without CLIP re-ranking | 0.17 | **bench** ✓, ~~build~~ ✗, ~~image~~ ✗, ~~circular~~ ✗, ~~gazebo~~ ✗, metal, ~~rail~~ ✗, ~~right~~ ✗, ~~green~~ ✗, ~~leave~~ ✗ |
-| Ablation: captioner candidates + CLIP re-rank | 0.17 | **bench** ✓ |
-| Ablation: VLM candidates + CLIP re-rank | 0.17 | ~~build~~ ✗, **bench** ✓, ~~gazebo~~ ✗, ~~background~~ ✗, ~~circular~~ ✗, ~~visible~~ ✗, ~~atmosphere~~ ✗, ~~rail~~ ✗, ~~peaceful~~ ✗, ~~serene~~ ✗ |
-| Hybrid (main): captioner ∪ VLM, CLIP re-ranked | 0.17 | **bench** ✓, ~~build~~ ✗, ~~gazebo~~ ✗, ~~background~~ ✗, ~~circular~~ ✗, ~~visible~~ ✗, ~~atmosphere~~ ✗, ~~rail~~ ✗, ~~peaceful~~ ✗, ~~serene~~ ✗ |
-
-## 16. Image 125952 (hallucination: highest hybrid hallucination rate)
+## 16. Image 125952 (hallucination: highest hybrid_learned_adaptive hallucination rate)
 
 ![125952](http://images.cocodataset.org/val2017/000000125952.jpg)
 
@@ -506,6 +579,8 @@ The main focus of the image is a large portion of the bento, which is filled wit
 
 **Florence-2 detailed caption:** The image shows a black suitcase with a purple handle and wheels. The suitcase is sitting on a concrete surface with a beige wall in the background. On top of the suitcase, there is a pile of green clothes, including a green jacket and a black duffel bag. There is also a small white tag attached to the bag with a green tag.
 
+**Florence-2 short caption:** A black suitcase with a green jacket on top of it.
+
 | Method | F1@10 | Keywords (ranked) |
 |---|---|---|
 | Captioner: BLIP + TF-IDF unigram (original code) | 0.00 | ~~suitcase~~ ✗, ~~bag~~ ✗ |
@@ -516,132 +591,155 @@ The main focus of the image is a large portion of the bento, which is filled wit
 | Ablation: hybrid without CLIP re-ranking | 0.00 | ~~suitcase~~ ✗, ~~bag~~ ✗, ~~tag~~ ✗, ~~image~~ ✗, ~~black~~ ✗, ~~purple~~ ✗, ~~handle~~ ✗, wheel, sit, ~~concrete~~ ✗ |
 | Ablation: captioner candidates + CLIP re-rank | 0.00 | ~~bag~~ ✗, ~~suitcase~~ ✗ |
 | Ablation: VLM candidates + CLIP re-rank | 0.14 | ~~suitcase~~ ✗, ~~tag~~ ✗, ~~bag~~ ✗, ~~duffel~~ ✗, **jacket** ✓, ~~clothe~~ ✗, ~~attach~~ ✗, ~~include~~ ✗, ~~green~~ ✗, ~~image~~ ✗ |
-| Hybrid (main): captioner ∪ VLM, CLIP re-ranked | 0.14 | ~~suitcase~~ ✗, ~~bag~~ ✗, ~~tag~~ ✗, ~~duffel~~ ✗, **jacket** ✓, ~~clothe~~ ✗, ~~attach~~ ✗, ~~include~~ ✗, ~~green~~ ✗, ~~image~~ ✗ |
+| Ablation: hybrid with Florence short caption (no detailed) | 0.14 | ~~suitcase~~ ✗, ~~bag~~ ✗, **jacket** ✓, ~~green~~ ✗, ~~tag~~ ✗, ~~black~~ ✗ |
+| Hybrid: captioner ∪ VLM, CLIP re-ranked | 0.14 | ~~suitcase~~ ✗, ~~bag~~ ✗, ~~tag~~ ✗, ~~duffel~~ ✗, **jacket** ✓, ~~clothe~~ ✗, ~~attach~~ ✗, ~~include~~ ✗, ~~green~~ ✗, ~~image~~ ✗ |
+| Hybrid + learned re-ranker (top 10) | 0.14 | ~~suitcase~~ ✗, ~~bag~~ ✗, **jacket** ✓, ~~green~~ ✗, ~~black~~ ✗, sit, ~~image~~ ✗, ~~tag~~ ✗, ~~background~~ ✗, ~~attach~~ ✗ |
+| Hybrid + learned re-ranker, adaptive length | 0.14 | ~~suitcase~~ ✗, ~~bag~~ ✗, **jacket** ✓, ~~green~~ ✗, ~~black~~ ✗ |
 
-## 17. Image 140929 (hallucination: highest hybrid hallucination rate)
+## 17. Image 314182 (hallucination: highest hybrid_learned_adaptive hallucination rate)
 
-![140929](http://images.cocodataset.org/val2017/000000140929.jpg)
-
-**Human captions:**
-
-- The clock is on display on the side of the building outside.
-- a black and white clock is hanging up outside
-- A black clock with the word Kerttui showing 12:44
-- a large clock hangs from a building and reads 12:43
-- a big clock on a pole saying it is 12:43
-
-**Ground truth (>= 2 captions):** black, building, clock, hang
-
-**BLIP caption:** a clock on the side of a building
-
-**Florence-2 objects:** clock
-
-**Florence-2 detailed caption:** The image shows a round clock hanging from a black metal bracket. The clock has a white face with black numbers and hands. The hands of the clock are pointing to the hour hand and minute hand. The word "KERTULI" is written in black capital letters at the bottom of the face. The bracket is attached to the clock with screws. The background is blurred, but it appears to be a cloudy sky.
-
-| Method | F1@10 | Keywords (ranked) |
-|---|---|---|
-| Captioner: BLIP + TF-IDF unigram (original code) | 0.14 | **clock** ✓, ~~build~~ ✗ |
-| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.29 | **clock building** ✓, **clock** ✓, ~~build~~ ✗ |
-| Captioner: BLIP + KeyBERT | 0.14 | **clock** ✓, ~~build~~ ✗ |
-| VLM only: Florence-2 (objects + detailed caption) | 0.43 | **clock** ✓, ~~image~~ ✗, ~~round~~ ✗, **hang** ✓, **black** ✓, ~~metal~~ ✗, ~~bracket~~ ✗, white, ~~face~~ ✗, ~~number~~ ✗ |
-| CLIP zero-shot (1,000-word vocabulary) | 0.14 | **clock** ✓, ~~time~~ ✗, ~~watch~~ ✗, ~~meter~~ ✗, ~~wait~~ ✗, ~~return~~ ✗, ~~logo~~ ✗, ~~kneel~~ ✗, ~~video~~ ✗, ~~background~~ ✗ |
-| Ablation: hybrid without CLIP re-ranking | 0.43 | **clock** ✓, ~~image~~ ✗, ~~build~~ ✗, ~~round~~ ✗, **hang** ✓, **black** ✓, ~~metal~~ ✗, ~~bracket~~ ✗, white, ~~face~~ ✗ |
-| Ablation: captioner candidates + CLIP re-rank | 0.14 | **clock** ✓, ~~build~~ ✗ |
-| Ablation: VLM candidates + CLIP re-rank | 0.14 | **clock** ✓, ~~minute~~ ✗, ~~hour~~ ✗, ~~background~~ ✗, ~~number~~ ✗, ~~capital~~ ✗, ~~image~~ ✗, ~~round~~ ✗, ~~write~~ ✗, ~~appear~~ ✗ |
-| Hybrid (main): captioner ∪ VLM, CLIP re-ranked | 0.14 | **clock** ✓, ~~minute~~ ✗, ~~hour~~ ✗, ~~background~~ ✗, ~~number~~ ✗, ~~capital~~ ✗, ~~image~~ ✗, ~~round~~ ✗, ~~write~~ ✗, ~~appear~~ ✗ |
-
-## 18. Image 356125 (hallucination: highest hybrid hallucination rate)
-
-![356125](http://images.cocodataset.org/val2017/000000356125.jpg)
+![314182](http://images.cocodataset.org/val2017/000000314182.jpg)
 
 **Human captions:**
 
-- A elephant reaching out with some thing with its nose.
-- Some very cute big  elephants by some people.
-- there are many elephants that can be seen here in the wild
-- An elephant that is putting its trunk over a fence.
-- The adult elephant is stretching it's long trunk over the fence.
+- Four bowls of different eatables are kept on the slab.
+- Four bowls of snacks: crackers, broccoli and carrots, nuts and dip
+- An assortment of crackers, dip and veggies sitting on a white counter.
+- Four bowls of snacks of vegetables and crackers.
+- a close up of a bowl with vegetables with broccolli
 
-**Ground truth (>= 2 captions):** elephant, fence, trunk
+**Ground truth (>= 2 captions):** bowl, cracker, dip, snack, vegetable
 
-**BLIP caption:** the elephant is gray in color
+**BLIP caption:** a bowl of dips
 
-**Florence-2 objects:** elephant, log, person, sandal
+**Florence-2 objects:** bowl, broccoli, carrot, kitchen & dining room table, sandwich
 
-**Florence-2 detailed caption:** The image shows a man standing on a wooden platform with a wooden fence in front of him. He is holding a camera and appears to be taking a photo of two elephants. The elephant on the left is standing behind the fence, while the one on the right is standing next to it. In the background, there is a grassy field with trees and hills in the distance. The sky is overcast and the overall mood of the image is peaceful and serene.
+**Florence-2 detailed caption:** The image shows three bowls of food on a white countertop. The first bowl on the left is filled with crackers, the second bowl is empty, and the third bowl is filled to the brim with broccoli, carrots, and other vegetables. In the center of the image, there is a small bowl of white dip. The dip appears to be creamy and has a smooth texture. The background is blurred, but it seems to be a kitchen countertop with a white tile backsplash.
+
+**Florence-2 short caption:** A table topped with bowls filled with different types of food.
 
 | Method | F1@10 | Keywords (ranked) |
 |---|---|---|
-| Captioner: BLIP + TF-IDF unigram (original code) | 0.15 | ~~color~~ ✗, **elephant** ✓, ~~gray~~ ✗ |
-| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.15 | ~~color~~ ✗, **elephant** ✓, ~~gray~~ ✗ |
-| Captioner: BLIP + KeyBERT | 0.15 | **elephant** ✓, ~~gray~~ ✗, ~~color~~ ✗ |
-| VLM only: Florence-2 (objects + detailed caption) | 0.31 | **elephant** ✓, ~~person~~ ✗, ~~log~~ ✗, ~~sandal~~ ✗, ~~image~~ ✗, ~~man~~ ✗, ~~stand~~ ✗, ~~wooden~~ ✗, ~~platform~~ ✗, **fence** ✓ |
-| CLIP zero-shot (1,000-word vocabulary) | 0.31 | **elephant** ✓, **trunk** ✓, ~~grazing~~ ✗, ~~jumbo~~ ✗, ~~zoo~~ ✗, ~~enclosure~~ ✗, ~~animal~~ ✗, ~~pair~~ ✗, ~~eating~~ ✗, ~~hang~~ ✗ |
-| Ablation: hybrid without CLIP re-ranking | 0.15 | **elephant** ✓, ~~image~~ ✗, ~~gray~~ ✗, ~~man~~ ✗, ~~person~~ ✗, ~~color~~ ✗, ~~log~~ ✗, ~~stand~~ ✗, ~~sandal~~ ✗, ~~wooden~~ ✗ |
-| Ablation: captioner candidates + CLIP re-rank | 0.15 | **elephant** ✓, ~~gray~~ ✗, ~~color~~ ✗ |
-| Ablation: VLM candidates + CLIP re-rank | 0.15 | **elephant** ✓, ~~sandal~~ ✗, ~~serene~~ ✗, ~~peaceful~~ ✗, ~~hold~~ ✗, ~~background~~ ✗, ~~appear~~ ✗, ~~image~~ ✗, ~~right~~ ✗, ~~distance~~ ✗ |
-| Hybrid (main): captioner ∪ VLM, CLIP re-ranked | 0.15 | **elephant** ✓, ~~sandal~~ ✗, ~~serene~~ ✗, ~~peaceful~~ ✗, ~~hold~~ ✗, ~~background~~ ✗, ~~appear~~ ✗, ~~image~~ ✗, ~~right~~ ✗, ~~gray~~ ✗ |
+| Captioner: BLIP + TF-IDF unigram (original code) | 0.27 | **dip** ✓, **bowl** ✓ |
+| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.27 | **dip** ✓, **bowl** ✓ |
+| Captioner: BLIP + KeyBERT | 0.27 | **dip** ✓, **bowl** ✓ |
+| VLM only: Florence-2 (objects + detailed caption) | 0.13 | ~~kitchen dining room table~~ ✗, **bowl** ✓, broccoli, carrot, ~~sandwich~~ ✗, ~~image~~ ✗, ~~food~~ ✗, white, ~~countertop~~ ✗, ~~leave~~ ✗ |
+| CLIP zero-shot (1,000-word vocabulary) | 0.13 | assortment, ~~spread~~ ✗, ~~ingredient~~ ✗, **snack** ✓, ~~food~~ ✗, ~~mix~~ ✗, ~~meal~~ ✗, ~~mixed~~ ✗, ~~feed~~ ✗, ~~platter~~ ✗ |
+| Ablation: hybrid without CLIP re-ranking | 0.27 | **bowl** ✓, **dip** ✓, broccoli, carrot, ~~image~~ ✗, ~~kitchen dining room table~~ ✗, ~~food~~ ✗, white, ~~countertop~~ ✗, ~~sandwich~~ ✗ |
+| Ablation: captioner candidates + CLIP re-rank | 0.27 | **dip** ✓, **bowl** ✓ |
+| Ablation: VLM candidates + CLIP re-rank | 0.40 | **bowl** ✓, carrot, broccoli, ~~food~~ ✗, **dip** ✓, ~~countertop~~ ✗, **vegetable** ✓, white, ~~creamy~~ ✗, ~~fill~~ ✗ |
+| Ablation: hybrid with Florence short caption (no detailed) | 0.27 | **bowl** ✓, ~~food~~ ✗, **dip** ✓, ~~fill~~ ✗, carrot, ~~sandwich~~ ✗, ~~table~~ ✗, broccoli, ~~kitchen dining room table~~ ✗, different |
+| Hybrid: captioner ∪ VLM, CLIP re-ranked | 0.40 | **bowl** ✓, **dip** ✓, carrot, broccoli, ~~food~~ ✗, ~~countertop~~ ✗, **vegetable** ✓, white, ~~creamy~~ ✗, ~~fill~~ ✗ |
+| Hybrid + learned re-ranker (top 10) | 0.40 | **bowl** ✓, ~~food~~ ✗, ~~fill~~ ✗, ~~table~~ ✗, ~~kitchen dining room table~~ ✗, **dip** ✓, carrot, broccoli, **vegetable** ✓, white |
+| Hybrid + learned re-ranker, adaptive length | 0.13 | **bowl** ✓, ~~food~~ ✗, ~~fill~~ ✗, ~~table~~ ✗, ~~kitchen dining room table~~ ✗ |
 
-## 19. Image 364166 (hallucination: highest hybrid hallucination rate)
+## 18. Image 370270 (hallucination: highest hybrid_learned_adaptive hallucination rate)
 
-![364166](http://images.cocodataset.org/val2017/000000364166.jpg)
+![370270](http://images.cocodataset.org/val2017/000000370270.jpg)
 
 **Human captions:**
 
-- 2 Zebras standing next to each other in plaines
-- An adult and baby zebra looking onward on a field.
-- Two zebras standing side by side in a field
-- A young zebra with an adult zebra standing on a parched brown landscape.
-- An adult and a baby zebra are on the savannah.
+- a person hitting a ball with a stick in a office.
+- some Asian women are playing baseball in a store
+- A woman with a stick hitting something red and blurry in the air indoors.
+- A young woman is swinging at an object indoors.
+- A women is playing stick ball between counters.
 
-**Ground truth (>= 2 captions):** adult, baby, field, stand, zebra
+**Ground truth (>= 2 captions):** ball, hit, indoor, play, stick, woman
 
-**BLIP caption:** two zebras in a field
+**BLIP caption:** a group of people playing a game in a room
 
-**Florence-2 objects:** zebra
+**Florence-2 objects:** baseball bat, baseball glove, box, button, camera, coffee cup, drawer, person, sink, watch
 
-**Florence-2 detailed caption:** The image shows two zebras standing in a dry and barren landscape. The zebra on the left is facing towards the right side of the image, with its head turned slightly to the left. It has black and white stripes on its body and a black mane and tail. Its eyes are dark and alert, and its ears are perked up. In the background, there are trees and shrubs scattered across the savanna. The sky is overcast and the ground is covered in dry grass.
+**Florence-2 detailed caption:** The image shows a group of three people in a kitchen. On the left side of the image, there is a man taking a photo of the three people. He is wearing a white t-shirt with a graphic design on it and is standing in front of a yellow countertop. In the center, there are two women, one wearing a black shirt and the other wearing a gray shirt. The woman in the gray shirt is holding a baseball bat and appears to be in the middle of throwing the ball. The other two women are standing behind the countertop, watching the game. The kitchen has wooden cabinets and shelves with various
+
+**Florence-2 short caption:** A group of people playing a game of baseball in a kitchen.
 
 | Method | F1@10 | Keywords (ranked) |
 |---|---|---|
-| Captioner: BLIP + TF-IDF unigram (original code) | 0.27 | **zebra** ✓, **field** ✓ |
-| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.34 | **zebras field** ✓, **zebra** ✓, **field** ✓ |
-| Captioner: BLIP + KeyBERT | 0.27 | **zebra** ✓, **field** ✓ |
-| VLM only: Florence-2 (objects + detailed caption) | 0.27 | **zebra** ✓, ~~image~~ ✗, **stand** ✓, ~~dry~~ ✗, ~~barren~~ ✗, landscape, ~~leave~~ ✗, ~~face~~ ✗, ~~right~~ ✗, ~~head~~ ✗ |
-| CLIP zero-shot (1,000-word vocabulary) | 0.27 | **zebra** ✓, ~~striped~~ ✗, ~~grazing~~ ✗, ~~animal~~ ✗, ~~tusk~~ ✗, ~~pair~~ ✗, ~~crossing~~ ✗, ~~pasture~~ ✗, **adult** ✓, ~~size~~ ✗ |
-| Ablation: hybrid without CLIP re-ranking | 0.40 | **zebra** ✓, ~~image~~ ✗, **field** ✓, **stand** ✓, ~~dry~~ ✗, ~~barren~~ ✗, landscape, ~~leave~~ ✗, ~~face~~ ✗, ~~right~~ ✗ |
-| Ablation: captioner candidates + CLIP re-rank | 0.27 | **zebra** ✓, **field** ✓ |
-| Ablation: VLM candidates + CLIP re-rank | 0.13 | **zebra** ✓, ~~savanna~~ ✗, ~~stripe~~ ✗, ~~mane~~ ✗, ~~tail~~ ✗, ~~alert~~ ✗, ~~barren~~ ✗, ~~head~~ ✗, ~~black~~ ✗, ~~ear~~ ✗ |
-| Hybrid (main): captioner ∪ VLM, CLIP re-ranked | 0.13 | **zebra** ✓, ~~savanna~~ ✗, ~~stripe~~ ✗, ~~mane~~ ✗, ~~tail~~ ✗, ~~alert~~ ✗, ~~barren~~ ✗, ~~head~~ ✗, ~~black~~ ✗, ~~ear~~ ✗ |
+| Captioner: BLIP + TF-IDF unigram (original code) | 0.12 | ~~game~~ ✗, ~~room~~ ✗, **play** ✓, ~~group~~ ✗, ~~people~~ ✗ |
+| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.12 | ~~game room~~ ✗, ~~people play~~ ✗, ~~play game~~ ✗, ~~game~~ ✗, ~~group people~~ ✗, ~~room~~ ✗, **play** ✓, ~~group~~ ✗, ~~people~~ ✗ |
+| Captioner: BLIP + KeyBERT | 0.12 | ~~room~~ ✗, ~~group~~ ✗, ~~game~~ ✗, **play** ✓, ~~people~~ ✗ |
+| VLM only: Florence-2 (objects + detailed caption) | 0.00 | person, ~~baseball bat~~ ✗, ~~drawer~~ ✗, ~~box~~ ✗, ~~baseball glove~~ ✗, ~~coffee cup~~ ✗, ~~sink~~ ✗, ~~camera~~ ✗, ~~watch~~ ✗, ~~button~~ ✗ |
+| CLIP zero-shot (1,000-word vocabulary) | 0.25 | **playing** ✓, ~~practice~~ ✗, ~~throw~~ ✗, play, ~~interactive~~ ✗, ~~action~~ ✗, ~~motion~~ ✗, ~~competition~~ ✗, **ball** ✓, ~~fun~~ ✗ |
+| Ablation: hybrid without CLIP re-ranking | 0.12 | ~~group~~ ✗, ~~people~~ ✗, ~~game~~ ✗, ~~watch~~ ✗, ~~image~~ ✗, person, ~~baseball bat~~ ✗, ~~drawer~~ ✗, **play** ✓, ~~box~~ ✗ |
+| Ablation: captioner candidates + CLIP re-rank | 0.12 | **play** ✓, ~~game~~ ✗, ~~group~~ ✗, ~~people~~ ✗, ~~room~~ ✗ |
+| Ablation: VLM candidates + CLIP re-rank | 0.12 | ~~throw~~ ✗, **ball** ✓, ~~game~~ ✗, ~~watch~~ ✗, ~~group~~ ✗, ~~appear~~ ✗, ~~image~~ ✗, ~~center~~ ✗, ~~middle~~ ✗, ~~people~~ ✗ |
+| Ablation: hybrid with Florence short caption (no detailed) | 0.12 | **play** ✓, ~~game~~ ✗, ~~group~~ ✗, ~~people~~ ✗, ~~room~~ ✗, ~~baseball bat~~ ✗, ~~kitchen~~ ✗, ~~camera~~ ✗, person, baseball |
+| Hybrid: captioner ∪ VLM, CLIP re-ranked | 0.25 | ~~game~~ ✗, ~~group~~ ✗, ~~people~~ ✗, ~~throw~~ ✗, **play** ✓, **ball** ✓, ~~watch~~ ✗, ~~appear~~ ✗, ~~image~~ ✗, ~~center~~ ✗ |
+| Hybrid + learned re-ranker (top 10) | 0.25 | ~~group~~ ✗, **play** ✓, ~~game~~ ✗, ~~people~~ ✗, ~~kitchen~~ ✗, baseball, **ball** ✓, ~~throw~~ ✗, ~~room~~ ✗, ~~image~~ ✗ |
+| Hybrid + learned re-ranker, adaptive length | 0.12 | ~~group~~ ✗, **play** ✓, ~~game~~ ✗, ~~people~~ ✗, ~~kitchen~~ ✗ |
 
-## 20. Image 456292 (hallucination: highest hybrid hallucination rate)
+## 19. Image 450075 (hallucination: highest hybrid_learned_adaptive hallucination rate)
 
-![456292](http://images.cocodataset.org/val2017/000000456292.jpg)
+![450075](http://images.cocodataset.org/val2017/000000450075.jpg)
 
 **Human captions:**
 
-- A cat climbing into a cat door on a wall.
-- A picture of a cat on a wall.
-- A picture of a cat going through a cat door has been put on the wall.
-- A dirty floor and wall with a black kit going into a trap door.
-- Cat going inside house through small opening on door.
+- A person helping a woman put on a tie.
+- A woman helping another woman with her tie.
+- A person is tying a tie around a girls .neck.
+- A woman that is tying a tie onto another woman.
+- A woman is getting her tie adjusted in the city.
 
-**Ground truth (>= 2 captions):** cat, door, picture, wall
+**Ground truth (>= 2 captions):** help, person, tie, woman
 
-**BLIP caption:** a toilet with graffiti on the side of it
+**BLIP caption:** a woman wearing a white shirt
 
-**Florence-2 objects:** bottle, scissors, toilet
+**Florence-2 objects:** human face, woman
 
-**Florence-2 detailed caption:** The image shows a white wall with a black and white graffiti on it. The wall appears to be old and weathered, with peeling paint and cracks. On the left side of the wall, there is a wooden frame with a green plant growing on top. Next to the frame, there are two small pieces of graffiti, one of which is a square with a pair of scissors in the center. The scissors are black and appear to be made of metal. The word "SPARK" is written in black graffiti below the scissors. The floor is made of brick tiles, and there are a few discarded items scattered around the
+**Florence-2 detailed caption:** The image shows two women standing in front of a colorful mural. The woman on the left is wearing a white blouse and has red hair. She is looking down at the other woman with a serious expression on her face. On the right side of the image, there is another woman with red hair, wearing a sleeveless white dress. She appears to be helping the woman with her hair. In the background, there are trees and a wooden door with an exit sign.
+
+**Florence-2 short caption:** A woman in a white shirt is getting her hair done.
 
 | Method | F1@10 | Keywords (ranked) |
 |---|---|---|
-| Captioner: BLIP + TF-IDF unigram (original code) | 0.00 | ~~graffiti~~ ✗, ~~toilet~~ ✗ |
-| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.00 | ~~graffiti~~ ✗, ~~toilet~~ ✗ |
-| Captioner: BLIP + KeyBERT | 0.00 | ~~toilet~~ ✗, ~~graffiti~~ ✗ |
-| VLM only: Florence-2 (objects + detailed caption) | 0.14 | ~~toilet~~ ✗, ~~scissor~~ ✗, ~~bottle~~ ✗, ~~image~~ ✗, ~~white~~ ✗, **wall** ✓, black, ~~graffiti~~ ✗, ~~appear~~ ✗, ~~old~~ ✗ |
-| CLIP zero-shot (1,000-word vocabulary) | 0.00 | ~~fridge~~ ✗, ~~refrigerator~~ ✗, ~~stove~~ ✗, ~~spray~~ ✗, ~~toilet~~ ✗, ~~paint~~ ✗, ~~mug~~ ✗, ~~spot~~ ✗, ~~tag~~ ✗, ~~stool~~ ✗ |
-| Ablation: hybrid without CLIP re-ranking | 0.14 | ~~toilet~~ ✗, ~~graffiti~~ ✗, ~~scissor~~ ✗, ~~image~~ ✗, ~~white~~ ✗, ~~bottle~~ ✗, **wall** ✓, black, ~~appear~~ ✗, ~~old~~ ✗ |
-| Ablation: captioner candidates + CLIP re-rank | 0.00 | ~~graffiti~~ ✗, ~~toilet~~ ✗ |
-| Ablation: VLM candidates + CLIP re-rank | 0.14 | ~~graffiti~~ ✗, ~~scissor~~ ✗, ~~toilet~~ ✗, ~~paint~~ ✗, **wall** ✓, ~~pair~~ ✗, ~~frame~~ ✗, ~~appear~~ ✗, ~~discard~~ ✗, ~~image~~ ✗ |
-| Hybrid (main): captioner ∪ VLM, CLIP re-ranked | 0.14 | ~~graffiti~~ ✗, ~~toilet~~ ✗, ~~scissor~~ ✗, ~~paint~~ ✗, **wall** ✓, ~~pair~~ ✗, ~~frame~~ ✗, ~~appear~~ ✗, ~~discard~~ ✗, ~~image~~ ✗ |
+| Captioner: BLIP + TF-IDF unigram (original code) | 0.14 | ~~shirt~~ ✗, ~~wear~~ ✗, **woman** ✓, ~~white~~ ✗ |
+| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.14 | ~~wear white~~ ✗, ~~white shirt~~ ✗, ~~woman wear~~ ✗, ~~shirt~~ ✗, ~~wear~~ ✗, **woman** ✓, ~~white~~ ✗ |
+| Captioner: BLIP + KeyBERT | 0.14 | **woman** ✓, ~~white~~ ✗, ~~shirt~~ ✗, ~~wear~~ ✗ |
+| VLM only: Florence-2 (objects + detailed caption) | 0.14 | **woman** ✓, ~~human face~~ ✗, ~~image~~ ✗, ~~stand~~ ✗, ~~colorful~~ ✗, ~~mural~~ ✗, ~~leave~~ ✗, ~~wear~~ ✗, ~~white~~ ✗, ~~blouse~~ ✗ |
+| CLIP zero-shot (1,000-word vocabulary) | 0.14 | ~~video~~ ✗, ~~costume~~ ✗, ~~painting~~ ✗, ~~couple~~ ✗, ~~operate~~ ✗, ~~pair~~ ✗, ~~work~~ ✗, **help** ✓, ~~play~~ ✗, ~~bride~~ ✗ |
+| Ablation: hybrid without CLIP re-ranking | 0.14 | **woman** ✓, ~~wear~~ ✗, ~~white~~ ✗, ~~image~~ ✗, ~~human face~~ ✗, ~~stand~~ ✗, ~~colorful~~ ✗, ~~shirt~~ ✗, ~~mural~~ ✗, ~~leave~~ ✗ |
+| Ablation: captioner candidates + CLIP re-rank | 0.14 | **woman** ✓, ~~wear~~ ✗, ~~white~~ ✗, ~~shirt~~ ✗ |
+| Ablation: VLM candidates + CLIP re-rank | 0.29 | **woman** ✓, ~~blouse~~ ✗, **help** ✓, ~~expression~~ ✗, ~~background~~ ✗, ~~appear~~ ✗, ~~red~~ ✗, ~~image~~ ✗, ~~hair~~ ✗, ~~look~~ ✗ |
+| Ablation: hybrid with Florence short caption (no detailed) | 0.14 | **woman** ✓, ~~white~~ ✗, ~~shirt~~ ✗, ~~hair~~ ✗, ~~wear~~ ✗, ~~human face~~ ✗ |
+| Hybrid: captioner ∪ VLM, CLIP re-ranked | 0.29 | **woman** ✓, ~~wear~~ ✗, ~~white~~ ✗, ~~blouse~~ ✗, **help** ✓, ~~expression~~ ✗, ~~background~~ ✗, ~~appear~~ ✗, ~~red~~ ✗, ~~image~~ ✗ |
+| Hybrid + learned re-ranker (top 10) | 0.29 | **woman** ✓, ~~white~~ ✗, ~~shirt~~ ✗, ~~hair~~ ✗, ~~wear~~ ✗, ~~image~~ ✗, ~~look~~ ✗, ~~background~~ ✗, ~~stand~~ ✗, **help** ✓ |
+| Hybrid + learned re-ranker, adaptive length | 0.14 | **woman** ✓, ~~white~~ ✗, ~~shirt~~ ✗, ~~hair~~ ✗, ~~wear~~ ✗ |
+
+## 20. Image 21503 (hallucination: highest hybrid_learned_adaptive hallucination rate)
+
+![21503](http://images.cocodataset.org/val2017/000000021503.jpg)
+
+**Human captions:**
+
+- Crackers with spread on table with remote in background
+- There is a plate filled with pastries next to a keyboard.
+- Square pastries are assorted on a white platter.
+- Plate of crackers with something spread on them next to a keyboard
+- Crackers coated with spread, sitting on a plate, ready to eat.
+
+**Ground truth (>= 2 captions):** cracker, keyboard, pastry, plate, spread
+
+**BLIP caption:** a white plate topped with four pieces of pizza
+
+**Florence-2 objects:** computer keyboard, computer mouse, kitchen & dining room table, sandwich
+
+**Florence-2 detailed caption:** The image shows four square-shaped crackers on a white plate. The crackers are covered in a thick layer of white icing, which appears to be melted and bubbly. The icing is spread evenly across the top of the crackers, creating a smooth and glossy texture. The plate is sitting on a desk with a keyboard and a coffee cup in the background.
+
+**Florence-2 short caption:** A white plate topped with four pieces of bread covered in icing.
+
+| Method | F1@10 | Keywords (ranked) |
+|---|---|---|
+| Captioner: BLIP + TF-IDF unigram (original code) | 0.13 | ~~piece~~ ✗, ~~top~~ ✗, ~~pizza~~ ✗, **plate** ✓, white |
+| Captioner: BLIP + TF-IDF uni+bigram (original code) | 0.13 | ~~top piece~~ ✗, ~~piece pizza~~ ✗, **plate top** ✓, ~~piece~~ ✗, ~~white plate~~ ✗, ~~top~~ ✗, ~~pizza~~ ✗, plate, white |
+| Captioner: BLIP + KeyBERT | 0.13 | **plate** ✓, ~~pizza~~ ✗, ~~top~~ ✗, ~~piece~~ ✗, white |
+| VLM only: Florence-2 (objects + detailed caption) | 0.27 | ~~kitchen dining room table~~ ✗, ~~sandwich~~ ✗, ~~computer keyboard~~ ✗, ~~computer mouse~~ ✗, ~~image~~ ✗, square, ~~shape~~ ✗, **cracker** ✓, white, **plate** ✓ |
+| CLIP zero-shot (1,000-word vocabulary) | 0.27 | **pastry** ✓, ~~cheese~~ ✗, ~~crust~~ ✗, ~~sandwich~~ ✗, ~~homemade~~ ✗, ~~pizza~~ ✗, ~~pie~~ ✗, ~~sliced~~ ✗, ~~snack~~ ✗, **spread** ✓ |
+| Ablation: hybrid without CLIP re-ranking | 0.13 | white, **plate** ✓, ~~image~~ ✗, ~~kitchen dining room table~~ ✗, ~~sandwich~~ ✗, square, ~~computer keyboard~~ ✗, ~~piece~~ ✗, ~~shape~~ ✗, ~~computer mouse~~ ✗ |
+| Ablation: captioner candidates + CLIP re-rank | 0.13 | ~~pizza~~ ✗, **plate** ✓, white, ~~piece~~ ✗, ~~top~~ ✗ |
+| Ablation: VLM candidates + CLIP re-rank | 0.40 | ~~sandwich~~ ✗, **spread** ✓, **plate** ✓, ~~layer~~ ✗, white, ~~create~~ ✗, ~~image~~ ✗, **cracker** ✓, ~~bubbly~~ ✗, ~~glossy~~ ✗ |
+| Ablation: hybrid with Florence short caption (no detailed) | 0.13 | **plate** ✓, white, ~~piece~~ ✗, ~~sandwich~~ ✗, ~~pizza~~ ✗, ~~bread~~ ✗, ~~kitchen dining room table~~ ✗, ~~ice~~ ✗, ~~cover~~ ✗, ~~top~~ ✗ |
+| Hybrid: captioner ∪ VLM, CLIP re-ranked | 0.40 | **plate** ✓, white, ~~sandwich~~ ✗, ~~pizza~~ ✗, **spread** ✓, ~~layer~~ ✗, ~~piece~~ ✗, ~~create~~ ✗, ~~image~~ ✗, **cracker** ✓ |
+| Hybrid + learned re-ranker (top 10) | 0.13 | **plate** ✓, white, ~~piece~~ ✗, ~~pizza~~ ✗, ~~bread~~ ✗, ~~sandwich~~ ✗, ~~cover~~ ✗, ~~kitchen dining room table~~ ✗, ~~ice~~ ✗, ~~image~~ ✗ |
+| Hybrid + learned re-ranker, adaptive length | 0.13 | **plate** ✓, white, ~~piece~~ ✗, ~~pizza~~ ✗, ~~bread~~ ✗, ~~sandwich~~ ✗, ~~cover~~ ✗, ~~kitchen dining room table~~ ✗ |

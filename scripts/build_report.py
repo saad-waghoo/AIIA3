@@ -156,6 +156,7 @@ CSS = """
 @page { size: A4; margin: 18mm 17mm 20mm; }
 body { font: 10.5pt/1.5 "Charter", "Georgia", serif; color: #111; max-width: 820px; margin: 0 auto; }
 h1 { font: 700 20pt/1.2 "Helvetica Neue", Arial, sans-serif; margin: 0 0 4pt; }
+h2, h3 { break-after: avoid; page-break-after: avoid; }
 h2 { font: 700 13pt/1.3 "Helvetica Neue", Arial, sans-serif; margin: 18pt 0 6pt; }
 h3 { font: 700 11pt/1.3 "Helvetica Neue", Arial, sans-serif; margin: 12pt 0 4pt; }
 .byline { font-family: "Helvetica Neue", Arial, sans-serif; color: #444; margin-bottom: 12pt; }

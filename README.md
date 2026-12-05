@@ -30,10 +30,10 @@ Each component is a separate, swappable module (`captionscope/models`, `captions
 
 | Method (id) | How it works | Score shown |
 |---|---|---|
-| Captioner + TF-IDF (`blip_tfidf`, `blip_tfidf_bigram`) | BLIP-base caption, then the **original** `src/` TF-IDF code (unigram, or unigram+bigram). IDF is fitted on held-out COCO captions (the "pool" split). | TF-IDF weight |
+| Captioner + TF-IDF (`blip_tfidf`, `blip_tfidf_bigram`) | BLIP-base caption, then the **original** `src/` TF-IDF code (unigram, or unigram+bigram). IDF is fitted on held-out COCO captions (the "fit" split). | TF-IDF weight |
 | Captioner + KeyBERT (`blip_keybert`) | BLIP caption, then KeyBERT with all-MiniLM-L6-v2. | KeyBERT cosine |
 | VLM only (`florence`) | Florence-2-base. It is task-prompted, not instruction-following, so we use its `<OD>` object labels (largest total box area first) followed by content words of its `<MORE_DETAILED_CAPTION>`. | none (no native confidence) |
-| CLIP zero-shot (`clip_zeroshot`) | CLIP ViT-B/32 scores a fixed vocabulary: the 1,000 most frequent content lemmas in the pool captions. | CLIP cosine |
+| CLIP zero-shot (`clip_zeroshot`) | CLIP ViT-B/32 scores a fixed vocabulary: the 1,000 most frequent content lemmas in the fit-split captions. | CLIP cosine |
 | CLIP hybrid (`hybrid`) | Union of candidates from the captioner (all BLIP content words + TF-IDF + KeyBERT) and the VLM (OD labels + detailed-caption words), re-ranked by CLIP cosine plus an optional bonus per extra source that agrees. Prompt template, agreement bonus and score threshold are tuned on dev only. | CLIP cosine (+ bonus); Platt-scaled to a probability for the calibration analysis |
 | Learned re-ranker (`hybrid_learned`) | The same candidates plus Florence-2's one-sentence caption, scored by a **logistic regression** trained on 1,000 separate COCO images. 17 features per candidate: CLIP score (raw, z-scored within the image, rank), which models proposed it and at what rank, detection box area, part of speech, and how common the word is in COCO captions. Returns the top 10 by probability. | P(correct), calibrated |
 | **Learned + adaptive length (main, `hybrid_learned_adaptive`)** | As above, but returns only candidates whose probability clears a threshold chosen on dev (at least one word is always returned). Aimed at the hybrid's main weakness: padding the list with words no caption supports. | P(correct), calibrated |
@@ -106,14 +106,50 @@ captioner-only vs VLM-only, with vs without CLIP, and hand-tuned vs learned rank
 
 ## Results
 
-All numbers come from `python -m captionscope.eval.run --config configs/eval.yaml`; the generated
-tables are in [`results/summary.md`](results/summary.md) and [`results/metrics.csv`](results/metrics.csv).
+Full write-up: **[technical report (PDF)](docs/report.pdf)** · all tables: [`results/summary.md`](results/summary.md).
+Every number below is copied by script from `results/` (run `d2604ad`, 2026-12-05 19:44 UTC, Apple M5 (MPS GPU backend)).
 
-> **Final results are being generated.** The learned re-ranker and the Flickr30k evaluation need
-> about an hour of model inference. Until that run lands, [`results/summary.md`](results/summary.md)
-> holds the earlier baseline run (commit `1eeae90`: 1,000 COCO test images, before the train/fit split,
-> re-ranker, synonym metrics and Flickr30k were added). The final run will change those numbers slightly,
-> because TF-IDF and the CLIP vocabulary are now fitted on the 2,800-image fit split instead of 3,800 images.
+**COCO val2017, 1,000 test images** (mean, 95% bootstrap CI; ↓ = lower is better; "ret." = over the words actually returned):
+
+| Method | P@5 | F1@10 | P (ret.) | F1 (ret.) | Halluc. ↓ | # words |
+|---|---|---|---|---|---|---|
+| BLIP + TF-IDF (original method) | 0.440 [0.424, 0.454] | 0.295 [0.285, 0.304] | 0.588 [0.569, 0.607] | 0.491 [0.475, 0.506] | 0.227 [0.211, 0.243] | 3.9 |
+| BLIP + KeyBERT | 0.444 [0.429, 0.459] | 0.295 [0.286, 0.305] | 0.584 [0.565, 0.601] | 0.491 [0.475, 0.506] | 0.233 [0.217, 0.250] | 3.9 |
+| Florence-2 only | 0.263 [0.252, 0.275] | 0.319 [0.309, 0.329] | 0.244 [0.236, 0.252] | 0.319 [0.309, 0.329] | 0.623 [0.613, 0.632] | 10.0 |
+| CLIP zero-shot | 0.243 [0.232, 0.252] | 0.215 [0.207, 0.222] | 0.164 [0.157, 0.170] | 0.215 [0.207, 0.222] | 0.735 [0.726, 0.744] | 10.0 |
+| CLIP hybrid | 0.499 [0.486, 0.512] | 0.407 [0.398, 0.416] | 0.314 [0.307, 0.321] | 0.407 [0.398, 0.416] | 0.524 [0.515, 0.533] | 10.0 |
+| Hybrid, short VLM caption (ablation) | 0.553 [0.539, 0.565] | 0.432 [0.422, 0.441] | 0.403 [0.392, 0.413] | 0.483 [0.473, 0.494] | 0.414 [0.403, 0.424] | 8.6 |
+| Learned re-ranker, top 10 | 0.580 [0.566, 0.593] | 0.468 [0.459, 0.478] | 0.361 [0.353, 0.369] | 0.468 [0.459, 0.478] | 0.443 [0.434, 0.451] | 10.0 |
+| **Learned re-ranker, adaptive (main)** | 0.567 [0.553, 0.579] | 0.396 [0.387, 0.404] | 0.580 [0.566, 0.592] | 0.573 [0.561, 0.584] | 0.219 [0.209, 0.232] | 5.4 |
+
+**Key findings**
+- **Pooling + CLIP raises recall but hallucinates.** The CLIP hybrid lifts F1@10 over the original BLIP + TF-IDF method by
+  +0.112 [+0.104, +0.121], but its hallucination rate rises by +0.297 [+0.280, +0.313].
+- **Florence-2's long description is the main culprit.** Swapping it for Florence-2's one-sentence caption cuts hallucination
+  from 0.524 to 0.414 *and* raises F1@10 to 0.432.
+- **A learned re-ranker beats hand-tuned fusion:** F1@10 0.468 [0.459, 0.478] vs 0.407 [0.398, 0.416].
+- **Adaptive length (main method) fixes the hallucination cost.** It returns 5.4 words on average,
+  improves on BLIP + TF-IDF in P@5 by +0.127 [+0.115, +0.139] and in F1 over returned words by
+  +0.082 [+0.070, +0.093], with no significant difference in hallucination
+  (-0.007 [-0.022, +0.009]), while finding far more ground-truth keywords
+  (R@10 0.602 vs 0.449).
+- **Confidence is calibrated:** ECE 0.028 for the re-ranker
+  (0.019 for the Platt-scaled CLIP hybrid).
+- **It transfers.** On Flickr30k, with nothing re-tuned, the main method still beats BLIP + TF-IDF in F1 over returned words
+  (+0.112 [+0.101, +0.124]) and has lower hallucination (-0.029 [-0.045, -0.013]).
+
+**Flickr30k, 1,000 test images (transfer, nothing re-tuned):**
+
+| Method | P@5 | F1@10 | P (ret.) | F1 (ret.) | Halluc. ↓ | # words |
+|---|---|---|---|---|---|---|
+| BLIP + TF-IDF (original method) | 0.348 [0.334, 0.362] | 0.215 [0.206, 0.223] | 0.512 [0.492, 0.531] | 0.358 [0.344, 0.371] | 0.316 [0.297, 0.335] | 3.5 |
+| CLIP hybrid | 0.453 [0.440, 0.466] | 0.362 [0.353, 0.371] | 0.299 [0.291, 0.307] | 0.362 [0.353, 0.371] | 0.548 [0.538, 0.557] | 10.0 |
+| **Learned re-ranker, adaptive (main)** | 0.506 [0.492, 0.519] | 0.331 [0.322, 0.339] | 0.529 [0.515, 0.542] | 0.470 [0.459, 0.482] | 0.287 [0.273, 0.299] | 5.2 |
+
+Latency (batch size 1, Apple M5 (MPS GPU backend)): BLIP + TF-IDF 0.24 s/image,
+main method 2.68 s/image (Florence-2 is most of the cost).
+
+![Calibration](results/figures/calibration.png)
 
 ## Reproduce
 
@@ -132,7 +168,7 @@ python -m captionscope.eval.run --config configs/eval.yaml              # full r
   any model, and `--skip-flickr` / `--skip-timing` skip those parts.
 - The synonym metric downloads WordNet (~11 MB) into `data/nltk_data/` on first use. Set
   `eval.synonyms: false` in the config to skip it.
-- **Tests:** `python -m pytest` runs 37 unit tests (ground truth, metrics, extraction, methods, re-ranker,
+- **Tests:** `python -m pytest` runs 38 unit tests (ground truth, metrics, extraction, methods, re-ranker,
   calibration, demo rendering). GitHub Actions runs them on every push (`.github/workflows/tests.yml`)
   with the light dependencies in `requirements-ci.txt`.
 - Runs on CPU (slow), Apple-silicon GPU (MPS) or CUDA. `device: auto` in the config picks the best available.

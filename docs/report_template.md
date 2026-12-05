@@ -3,7 +3,20 @@
 <div class="byline">Saad Waghoo · Technical report · Code: <a href="https://github.com/saad-waghoo/AIIA3">github.com/saad-waghoo/AIIA3</a> · Project page: <a href="https://huggingface.co/spaces/saadwaghoo/captionscope">huggingface.co/spaces/saadwaghoo/captionscope</a></div>
 
 <div class="abstract" markdown="1">
-**Abstract.** ABSTRACT_PLACEHOLDER
+**Abstract.** CaptionScope returns ranked keywords for a caption-free image. Extracting keywords from a single
+BLIP caption with TF-IDF (the original method) is precise but misses much of the image. Pooling candidates
+from BLIP and the Florence-2 vision-language model and re-ranking them by CLIP similarity raises F1@10 from
+{{ci:blip_tfidf:F1@10}} to {{ci:hybrid:F1@10}} on 1,000 MS COCO test images, but more than doubles the
+share of words that no human caption mentions ({{m:blip_tfidf:halluc}} → {{m:hybrid:halluc}}).
+A logistic-regression re-ranker over 17 cheap candidate features, trained on 1,000 separate images, raises
+F1@10 further to {{ci:hybrid_learned:F1@10}}. Letting it return only words whose predicted probability
+clears a threshold chosen on a dev set gives the best F1 over returned words of any method,
+{{ci:hybrid_learned_adaptive:F1(ret)}} against {{ci:blip_tfidf:F1(ret)}} for the baseline, at a
+hallucination rate of {{ci:hybrid_learned_adaptive:halluc}}, which is statistically indistinguishable from
+the baseline's {{ci:blip_tfidf:halluc}} while recovering far more of the ground-truth keywords
+(R@10 {{m:hybrid_learned_adaptive:R@10}} vs {{m:blip_tfidf:R@10}}). Its probabilities are calibrated
+(ECE {{cal:Learned re-ranker:ECE}}). The gains hold on Flickr30k with nothing re-tuned. An ablation
+shows that Florence-2's long description is the main source of hallucinated words.
 </div>
 
 ## 1. Introduction
@@ -35,6 +48,7 @@ short caption (`<CAPTION>`). CLIP ViT-B/32 [Radford et al. 2021] scores how well
 image. KeyBERT [Grootendorst 2020] with all-MiniLM-L6-v2 ranks caption words by embedding similarity.
 
 **Baselines.**
+
 - *BLIP + TF-IDF* reuses the original project's preprocessing and TF-IDF code unchanged; IDF weights are
   fitted on held-out COCO captions, then the BLIP caption is scored. A unigram+bigram variant is also run.
 - *BLIP + KeyBERT* applies KeyBERT to the BLIP caption.
@@ -100,11 +114,123 @@ images. Latency is measured end to end at batch size 1 without caches, on {{meta
 
 ## 4. Results
 
-RESULTS_PLACEHOLDER
+### 4.1 Main comparison (COCO test, exact matching)
+
+Means with 95% bootstrap intervals in small print. P@k and F1@10 count unused slots as errors; P (ret.) and
+F1 (ret.) score only the words a method actually returned. ↓ marks lower-is-better.
+
+{{table:main}}
+
+**Pooling and CLIP help recall, at a hallucination cost.** The CLIP hybrid beats every single-source method on
+F1@10 (paired difference over BLIP + TF-IDF: {{d:hybrid:blip_tfidf:F1@10}}), mainly through recall
+(R@10 {{m:hybrid:R@10}} vs {{m:blip_tfidf:R@10}}). But because it always fills ten slots from a pool that
+includes Florence-2's long description, its hallucination rate rises by {{d:hybrid:blip_tfidf:halluc}} over the
+baseline. CLIP re-ranking itself is worth only a little over ranking by source agreement (F1@10
+{{d:hybrid:hybrid_noclip:F1@10}}), and on the captioner's candidates alone it changes almost nothing, because a
+single BLIP caption yields only about {{m:captioner_clip:n_returned:1}} usable words, so re-ordering cannot add
+any.
+
+**The long Florence-2 description is the main hallucination source.** Replacing it with Florence-2's
+one-sentence caption (*hybrid, short VLM caption*) lowers hallucination from {{m:hybrid:halluc}} to
+{{m:hybrid_short:halluc}} and *raises* F1@10 to {{ci:hybrid_short:F1@10}}: the extra detail in the long
+description adds more wrong words than right ones.
+
+**A learned re-ranker beats hand-tuned fusion.** With the same candidates plus the short caption, the
+logistic regression lifts F1@10 to {{ci:hybrid_learned:F1@10}} and P@5 to {{ci:hybrid_learned:P@5}}
+(paired difference, CLIP hybrid minus learned re-ranker: {{d:hybrid:hybrid_learned:F1@10}} in F1@10). Its largest standardised
+coefficients are the within-image CLIP z-score ({{meta:reranker.coefficients.clip_z}}), how common the word
+is in COCO captions ({{meta:reranker.coefficients.log_prior_df}}), presence in Florence-2's short caption
+({{meta:reranker.coefficients.src_short}}) and the number of agreeing sources
+({{meta:reranker.coefficients.n_sources}}). Presence in the long description has a *negative* weight
+({{meta:reranker.coefficients.src_caption}}), matching the ablation above. A relative CLIP score
+(z-score within the image) matters far more than the raw cosine ({{meta:reranker.coefficients.clip}}).
+
+**Adaptive length removes the hallucination cost.** Returning only words with probability ≥
+{{meta:reranker.threshold}} (chosen on dev; see Figure 2) gives {{m:hybrid_learned_adaptive:n_returned:1}} words
+per image on average. Against the original BLIP + TF-IDF method this improves P@5 by
+{{d:hybrid_learned_adaptive:blip_tfidf:P@5}} and F1 over returned words by
+{{d:hybrid_learned_adaptive:blip_tfidf:F1(ret)}}, with a hallucination difference of
+{{d:hybrid_learned_adaptive:blip_tfidf:halluc}}, an interval that includes zero. Against the CLIP hybrid it
+cuts hallucination sharply (paired difference {{d:hybrid_learned_adaptive:hybrid:halluc}}). The cost is a lower F1@10 than the
+top-10 re-ranker, by construction: fewer words means more empty slots.
+
+### 4.2 Synonym-aware matching
+
+Accepting WordNet first-sense synonyms changes the picture very little: the ranking of methods and every
+conclusion above are the same. Measured hallucination drops slightly for all methods (for example
+{{m:blip_tfidf:halluc}} → {{m:blip_tfidf:halluc_syn}} for BLIP + TF-IDF, {{m:florence:halluc}} →
+{{m:florence:halluc_syn}} for Florence-2, {{m:clip_zeroshot:halluc}} → {{m:clip_zeroshot:halluc_syn}} for
+CLIP zero-shot), so vocabulary mismatch explains only a small part of the "hallucinated" words.
+
+{{table:syn}}
+
+### 4.3 Calibration
+
+{{table:calibration}}
+
+Both confidence scores are well calibrated on the test set. Platt scaling makes the CLIP hybrid's score
+calibrated without changing its ranking, so calibration alone is not what makes the learned re-ranker better.
+Its advantage is that its probabilities *rank* candidates better (accuracy of returned words
+{{cal:Learned re-ranker:accuracy}} vs {{cal:CLIP hybrid + Platt scaling:accuracy}}, Brier
+{{cal:Learned re-ranker:Brier}} vs {{cal:CLIP hybrid + Platt scaling:Brier}}), which is what makes a fixed
+threshold work.
+
+<div class="figrow" markdown="1">
+<figure markdown="1">
+
+![Reliability diagram](report_figures/calibration.png)
+
+<figcaption>Figure 1. Reliability diagram on COCO test: predicted confidence against the share of keywords
+that were correct.</figcaption>
+</figure>
+<figure markdown="1">
+
+![Threshold trade-off](report_figures/threshold_tradeoff.png)
+
+<figcaption>Figure 2. Choosing the adaptive threshold on dev: precision of returned words rises and
+hallucination falls as the threshold rises, while recall falls.</figcaption>
+</figure>
+</div>
+
+### 4.4 Transfer to Flickr30k
+
+{{table:flickr}}
+
+With every component fitted and tuned on COCO, all methods score lower on Flickr30k, whose captions describe
+people and activities in more varied language. The ordering is unchanged. The adaptive re-ranker still beats
+BLIP + TF-IDF in F1 over returned words ({{fd:hybrid_learned_adaptive:blip_tfidf:F1(ret)}}) and in P@5
+({{fd:hybrid_learned_adaptive:blip_tfidf:P@5}}), and here its hallucination rate is also lower than the
+baseline's ({{fd:hybrid_learned_adaptive:blip_tfidf:halluc}}). Against the CLIP hybrid it again cuts
+hallucination sharply ({{fd:hybrid_learned_adaptive:hybrid:halluc}}).
+
+### 4.5 Cost
+
+{{table:latency}}
+
+Florence-2 dominates the cost: about {{lat:florence}} s per image on {{meta:hardware}} against
+{{lat:blip_tfidf}} s for BLIP + TF-IDF. The re-ranker adds Florence-2's short caption, bringing the main method
+to {{lat:hybrid_learned_adaptive}} s per image at batch size 1.
 
 ## 5. Error analysis
 
-ERRORS_PLACEHOLDER
+The 20 examples in `results/examples.md` (a third random, a third the main method's lowest F1@10, a third
+its highest hallucination rate) show four recurring failure types.
+
+1. **The caption describes the wrong thing.** Most of the lowest-scoring images are ones where BLIP's caption
+   is fluent but about the background or a detail: "the sky is cloudy" for a photo of Big Ben over a river,
+   "the tray is blue" for a meal tray with carrots, beans and an egg, "a bunch of bananas" for a street market,
+   "a pair of ski poles" for two skiers on a mountain. Every downstream word inherits the miss, and the
+   adaptive method correctly returns very few words for these images, but cannot recover the content.
+2. **The ground truth misses correct words.** Some "hallucinations" are visibly right but absent from the
+   captions: "black", "white" and "photo" for an old black-and-white photograph of a train, "suitcase" and
+   "bag" for a photo the captions call "luggage", "television" where they say "tv". This is the main
+   limitation of a caption-derived ground truth, and the synonym metric only partly addresses it.
+3. **Genuine recognition errors.** BLIP calls crackers "pizza", and produces a broken caption ("a person
+   holding a dont with a dont") for a doughnut burger. Florence-2's detection vocabulary includes labels like
+   "kitchen & dining room table" that never match caption words.
+4. **Generic filler.** Verbs from caption templates such as "sitting on" ("sit") and words like "group" or
+   "people" are often unsupported. The part-of-speech and word-frequency features reduce but do not remove
+   them.
 
 ## 6. Limitations
 
@@ -121,14 +247,24 @@ ERRORS_PLACEHOLDER
 
 ## 7. Conclusion
 
-CONCLUSION_PLACEHOLDER
+Pooling a captioner and a VLM gives much better coverage than extracting keywords from one caption, but
+naive fusion pays for it in hallucinated words, and most of that cost comes from the VLM's long description.
+A small learned re-ranker that combines CLIP similarity with source agreement and word frequency is the most
+accurate ranking tested, and its calibrated probabilities let the system decide how many words to return.
+The resulting method keeps the original TF-IDF method's low hallucination rate while finding substantially
+more of the ground-truth keywords, and the conclusions transfer to Flickr30k unchanged.
+
+**Future work.** (i) A human-judged subset to measure how many caption-unsupported words are truly absent
+from the image; (ii) a trained baseline, such as a multi-label classifier on frozen CLIP image features;
+(iii) replacing the template-driven candidate sources with an instruction-following VLM prompted directly
+for tags; (iv) richer synonym and hypernym handling in the evaluation.
 
 ## Reproducibility
 
 `python -m captionscope.eval.run --config configs/eval.yaml` regenerates every number in this report
 from the cached model outputs. The code version for these results is `{{meta:git}}`, run on
 {{meta:timestamp}}. Seeds, model names and the tuning grids are in `configs/eval.yaml`. A Colab notebook
-runs the whole evaluation on a free GPU, and 37 unit tests cover the ground truth, metrics, extraction,
+runs the whole evaluation on a free GPU, and 38 unit tests cover the ground truth, metrics, extraction,
 methods, re-ranker and calibration code.
 
 ## References
